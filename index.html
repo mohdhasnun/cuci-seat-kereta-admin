@@ -1516,10 +1516,9 @@
 
       <!-- Add Booking -->
       <section id="add-booking" class="page">
-        <div class="booking-page-head"><div><h2 class="section-title" id="add-booking-title">New Customer / Booking</h2><p class="section-subtitle" id="booking-subtitle">Rekod pelanggan, servis dan tempahan dengan mudah.</p><p id="booking-edit-meta" class="booking-edit-meta" hidden></p></div><button type="button" class="booking-wa-button" onclick="openBookingQuickReply()">WhatsApp</button></div>
+        <div class="booking-page-head"><button type="button" class="booking-form-back" onclick="cancelBookingEdit()" aria-label="Kembali ke tempahan">←</button><div><h2 class="section-title" id="add-booking-title">Tempahan Baharu</h2><p class="section-subtitle" id="booking-subtitle">Rekod pelanggan, servis dan tempahan dengan mudah.</p><p id="booking-edit-meta" class="booking-edit-meta" hidden></p></div><button type="button" class="booking-wa-button" onclick="openBookingQuickReply()">WhatsApp</button></div>
         <div class="booking-journey" role="group" aria-label="Tahap pelanggan"><button type="button" data-journey="Enquiry" onclick="selectBookingJourney('Enquiry')">💬 Enquiry</button><button type="button" data-journey="Quotation" onclick="selectBookingJourney('Quotation')">📄 Quotation</button><button type="button" data-journey="Booking" onclick="selectBookingJourney('Booking')">📅 Booking</button></div>
-        <nav class="booking-steps" aria-label="Langkah borang"><button type="button" data-booking-step="1" onclick="showBookingStep(1)">1 · Customer</button><button type="button" data-booking-step="2" onclick="showBookingStep(2)">2 · Servis &amp; jadual</button><button type="button" data-booking-step="3" onclick="showBookingStep(3)">3 · Semak &amp; simpan</button></nav>
-        <form onsubmit="saveBooking(event)" class="form-group" novalidate>
+        <form onsubmit="saveBooking(event)" class="form-group" novalidate><p id="booking-validation-summary" class="booking-validation-summary" role="alert" hidden></p>
           <div class="form-section">
             <div class="form-section-title">Tahap pelanggan</div>
             <select id="booking-intent" onchange="updateBookingIntent()">
@@ -1693,11 +1692,11 @@
           <input type="hidden" id="price">
 
           <div id="booking-edit-history" class="booking-edit-history" hidden></div><div id="booking-review" class="booking-review" aria-live="polite"></div>
-          <div class="booking-form-actions"><button type="button" id="booking-back-btn" onclick="showBookingStep(bookingStep - 1)">Kembali</button><button type="button" id="booking-cancel-btn" onclick="cancelBookingEdit()" hidden>Batal edit</button><button type="button" id="booking-next-btn" onclick="nextBookingStep()">Teruskan</button><button type="submit" id="save-booking-btn" class="form-submit-btn">Simpan</button></div>
+          <div class="booking-form-actions"><div class="booking-sticky-total" aria-live="polite" aria-atomic="true"><span id="booking-selected-count">0 servis dipilih</span><strong id="booking-sticky-price">RM0.00</strong></div><button type="button" id="booking-cancel-btn" onclick="cancelBookingEdit()" hidden>Batal edit</button><button type="submit" id="save-booking-btn" class="form-submit-btn">Simpan booking</button></div>
         </form>
       </section>
       <div id="booking-reply-modal" class="booking-reply-modal" hidden><div class="booking-reply-panel" role="dialog" aria-modal="true" aria-label="WhatsApp Quick Reply"><div class="booking-reply-top"><h3>WhatsApp</h3><button type="button" onclick="closeBookingQuickReply()" aria-label="Tutup">×</button></div><label for="booking-reply-template">Jenis mesej</label><select id="booking-reply-template" onchange="previewBookingReply()"></select><label for="booking-reply-message">Preview mesej</label><textarea id="booking-reply-message" rows="12"></textarea><p>Membuka WhatsApp tidak menandakan mesej dihantar atau bayaran diterima.</p><div class="booking-reply-actions"><button type="button" onclick="closeBookingQuickReply()">Batal</button><button type="button" onclick="sendBookingQuickReply()">Buka WhatsApp</button></div></div></div>
-      <div id="booking-detail-modal" class="booking-reply-modal" hidden><div class="booking-reply-panel booking-detail-panel" role="dialog" aria-modal="true" aria-label="Booking Details"><div class="booking-reply-top"><h3>Booking Details</h3><button type="button" onclick="closeBookingDetails()" aria-label="Tutup">×</button></div><div id="booking-detail-content"></div></div></div>
+      <div id="booking-detail-modal" class="booking-reply-modal" hidden><div class="booking-reply-panel booking-detail-panel" role="dialog" aria-modal="true" aria-labelledby="booking-detail-title" tabindex="-1"><div class="booking-detail-header"><button type="button" class="booking-detail-back" onclick="closeBookingDetails()" aria-label="Kembali ke senarai tempahan">←</button><h3 id="booking-detail-title">Butiran Tempahan</h3><div class="booking-detail-overflow"><button type="button" id="booking-detail-more" aria-expanded="false" aria-controls="booking-detail-menu" aria-label="Tindakan lain" onclick="toggleBookingDetailMenu()">⋮</button><div id="booking-detail-menu" hidden></div></div></div><div id="booking-detail-content"></div><div class="booking-detail-footer"><button type="button" id="booking-detail-pay">+ Rekod bayaran</button></div></div></div>
       <div id="customer-detail-modal" class="booking-reply-modal" hidden><div class="booking-reply-panel booking-detail-panel" role="dialog" aria-modal="true" aria-label="Customer Details"><div class="booking-reply-top"><h3>Customer Details</h3><button type="button" onclick="closeCustomerDetails()" aria-label="Tutup">×</button></div><div id="customer-detail-content"></div></div></div>
 
       <!-- Receipt -->
@@ -3431,7 +3430,7 @@ function renderPhase1Metrics() {
         }
       }
       const container=document.getElementById('service-checklist');if(!container)return;
-      container.replaceChildren();container.tabIndex=0;container.setAttribute('role','region');container.setAttribute('aria-label','Senarai servis, skrol untuk lihat semua');
+      container.replaceChildren();container.setAttribute('role','group');container.setAttribute('aria-label','Senarai servis');
       try {
         const catalogue=serviceCatalogue();
         for (const [index,item] of catalogue.entries()) {
@@ -3440,13 +3439,13 @@ function renderPhase1Metrics() {
           const copy=homeNode('div','service-card-copy'),label=homeNode('label','svc-label',selected?.name || item.name);label.htmlFor=check.id;copy.append(label);
           const desc=serviceDescription(item);if(desc)copy.append(homeNode('p','service-description',desc));
           const includes=serviceIncludes(item);if(includes.length)copy.append(homeNode('p','service-description','Termasuk: '+includes.map(v=>typeof v==='object'?v.name || v.serviceId || v.id:v).join(', ')));
-          const priceWrap=homeNode('div','service-card-price'),priceLabel=homeNode('label','','Harga (RM)'),price=document.createElement('input');price.type='number';price.className='svc-price';price.id='service-price-'+index;price.min='0';price.step='0.01';price.inputMode='decimal';price.placeholder='Isi harga';price.value=selected?.priceRaw ?? (servicePrice(item.defaultPrice)===null?'':String(item.defaultPrice));price.disabled=!selected;priceLabel.htmlFor=price.id;price.setAttribute('aria-label','Harga '+(selected?.name || item.name)+' dalam RM');
+          const priceWrap=homeNode('div','service-card-price'),priceLabel=homeNode('label','','RM'),price=document.createElement('input');price.type='number';price.className='svc-price';price.id='service-price-'+index;price.min='0';price.step='0.01';price.inputMode='decimal';price.placeholder='0.00';price.value=selected?.priceRaw ?? (servicePrice(item.defaultPrice)===null?'':String(item.defaultPrice));price.disabled=!selected;priceLabel.htmlFor=price.id;price.setAttribute('aria-label','Harga '+(selected?.name || item.name)+' dalam RM');
           price.oninput=()=>{const entry=bookingServices.get(item.key);if(entry)entry.priceRaw=price.value;recalcTotal();};priceWrap.append(priceLabel,price);row.append(check,copy,priceWrap);container.append(row);
         }
         const other=bookingServices.get('custom'),row=homeNode('div','svc-item service-card svc-other-item'+(other?' selected':''));row.dataset.serviceKey='custom';row.dataset.category='Lain-lain';row.dataset.search='servis lain custom other';
         const check=document.createElement('input');check.type='checkbox';check.id='svc-other-check';check.className='svc-check svc-other-check';check.checked=!!other;check.onchange=()=>toggleOtherService(check);
         const copy=homeNode('div','service-card-copy'),label=homeNode('label','svc-label','Servis lain');label.htmlFor=check.id;const name=document.createElement('input');name.id='svc-other-name';name.placeholder='Terangkan servis';name.setAttribute('aria-label','Nama servis lain');name.value=other?.name || '';name.disabled=!other;name.oninput=()=>{const entry=bookingServices.get('custom');if(entry)entry.name=name.value;recalcTotal();};copy.append(label,name);
-        const wrap=homeNode('div','service-card-price'),pLabel=homeNode('label','','Harga (RM)'),price=document.createElement('input');price.id='svc-other-price';price.className='svc-price';price.type='number';price.min='0';price.step='0.01';price.inputMode='decimal';price.placeholder='Isi harga';price.value=other?.priceRaw || '';price.disabled=!other;price.setAttribute('aria-label','Harga servis lain dalam RM');pLabel.htmlFor=price.id;price.oninput=()=>{const entry=bookingServices.get('custom');if(entry)entry.priceRaw=price.value;recalcTotal();};wrap.append(pLabel,price);row.append(check,copy,wrap);container.append(row);
+        const wrap=homeNode('div','service-card-price'),pLabel=homeNode('label','','RM'),price=document.createElement('input');price.id='svc-other-price';price.className='svc-price';price.type='number';price.min='0';price.step='0.01';price.inputMode='decimal';price.placeholder='0.00';price.value=other?.priceRaw || '';price.disabled=!other;price.setAttribute('aria-label','Harga servis lain dalam RM');pLabel.htmlFor=price.id;price.oninput=()=>{const entry=bookingServices.get('custom');if(entry)entry.priceRaw=price.value;recalcTotal();};wrap.append(pLabel,price);row.append(check,copy,wrap);container.append(row);
         renderServiceCategories();recalcTotal();
       } catch(error) {container.replaceChildren(homeNode('p','service-error','Senarai servis gagal dimuatkan. Cuba buka semula borang; pilihan semasa dikekalkan.'));console.error('service catalogue',error);}
     }
@@ -3474,7 +3473,7 @@ function renderPhase1Metrics() {
       const label=homeNode('label','service-search-label','Cari servis');label.htmlFor='service-search';
       const search=document.createElement('input');search.id='service-search';search.type='search';search.placeholder='Cari servis...';search.value=serviceQuery;search.oninput=()=>{serviceQuery=search.value;filterServiceCards();};
       const chips=homeNode('div','service-category-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Kategori servis');
-      const categories=['Semua',...new Set([...serviceCatalogue().map(serviceCategory),'Lain-lain'])];if(!categories.includes(serviceFilter))serviceFilter='Semua';
+      const categories=[...new Set(['Semua','Seat','Carpet','Pakej','Interior','Add-on','Lain-lain',...serviceCatalogue().map(serviceCategory)])];if(!categories.includes(serviceFilter))serviceFilter='Semua';
       categories.forEach(category=>{const b=homeNode('button','',category);b.type='button';b.dataset.category=category;b.setAttribute('aria-pressed',String(category===serviceFilter));b.onclick=()=>{serviceFilter=category;filterServiceCards();};chips.append(b);});
       const status=homeNode('p','service-results-status');status.id='service-results-status';status.setAttribute('role','status');box.append(label,search,chips,status);filterServiceCards();
     }
@@ -3493,13 +3492,13 @@ function renderPhase1Metrics() {
     }
     function renderServiceSummary() {
       let box=document.getElementById('service-live-summary');if(!box){box=homeNode('section','service-live-summary');box.id='service-live-summary';box.setAttribute('aria-label','Ringkasan servis');document.getElementById('service-checklist')?.after(box);}
-      if(!box)return;box.replaceChildren();const items=collectServices(),missing=items.some(i=>i.price===null),head=homeNode('div','service-summary-head');head.append(homeNode('h3','','Ringkasan servis'),homeNode('strong','service-summary-total',missing?'Harga belum lengkap':serviceMoney(serviceFormTotal())));box.append(head,homeNode('p','service-summary-count',items.length+' servis dipilih'));
-      if(items.length){const list=homeNode('ul','service-summary-list');items.forEach(i=>{const row=homeNode('li','');row.append(homeNode('span','',i.name || 'Servis lain — isi nama'),homeNode('strong','',i.price===null?'Isi harga':i.price===0?'FOC · RM0.00':serviceMoney(i.price)));list.append(row);});box.append(list);}else box.append(homeNode('p','service-description','Belum ada servis dipilih. Cari dan pilih daripada katalog di atas.'));
-      const issue=serviceFormIssue();if(issue&&items.length)box.append(homeNode('p','service-error',issue));
+      if(!box)return;box.replaceChildren();const items=collectServices();
+
+
       const warnings=servicePackageWarnings();if(warnings.length){const warning=homeNode('p','service-warning',warnings.join(' '));warning.setAttribute('role','status');box.append(warning);}
       const major=items.some(i=>i.standardSnapshot?.capacityType==='Blocks Capacity'),quick=items.length&&items.every(i=>i.standardSnapshot?.capacityType==='Small');
       if(major||quick){const hint=homeNode('div','service-schedule-hint');hint.append(homeNode('p','',major?'Cadangan: Major Job. Full interior biasanya mengambil 2–3 hari di kedai. Semak tarikh dan kapasiti.':'Cadangan: Quick Job. Semak kapasiti sebelum sahkan.'));const apply=homeNode('button','',major?'Guna Major Job · 3 hari':'Guna Quick Job');apply.type='button';apply.onclick=()=>{document.getElementById('job-type').value=major?'major':'quick';document.getElementById('days-at-shop').value=major?'3':'1';toggleMajorJobFields();updateCapacityPreview();updateBookingReview();};hint.append(apply);box.append(hint);}
-      document.querySelectorAll('#service-checklist .service-card').forEach(row=>{const item=bookingServices.get(row.dataset.serviceKey),price=row.querySelector('.svc-price');row.classList.toggle('is-foc',!!item&&servicePrice(item.priceRaw)===0);if(price)price.setAttribute('aria-invalid',String(!!item&&servicePrice(item.priceRaw)===null));});
+      document.querySelectorAll('#service-checklist .service-card').forEach(row=>{const item=bookingServices.get(row.dataset.serviceKey),price=row.querySelector('.svc-price');row.classList.toggle('is-foc',!!item&&servicePrice(item.priceRaw)===0);if(price&&document.querySelector('#add-booking form').dataset.validationAttempted)price.setAttribute('aria-invalid',String(!!item&&servicePrice(item.priceRaw)===null));});
     }
     function showCustomerMatches(source = 'customer-lookup') {
       const box=document.getElementById('customer-matches'),input=document.getElementById(source),query=(input?.value||'').trim().toLocaleLowerCase(),digits=query.replace(/\D/g,'');box.replaceChildren();
@@ -3577,22 +3576,64 @@ function renderPhase1Metrics() {
       return form ? JSON.stringify(Array.from(new FormData(form).entries()).concat(Array.from(form.querySelectorAll('input,select,textarea')).map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value]))) : '';
     }
     function initBookingWizard() {
+      // Retain the entry-point name; only the booking form owns this layout.
       const form = document.querySelector('#add-booking form');
-      if (!form || form.querySelector('.booking-step-panel')) return;
-      const sections = Array.from(form.querySelectorAll(':scope > .form-section'));
-      const panels = [1,2,3].map(n => { const el=document.createElement('div'); el.className='booking-step-panel'; el.dataset.panel=String(n); form.insertBefore(el, form.querySelector('#booking-review')); return el; });
-      panels[0].append(sections[2]);
-      panels[1].append(sections[3], sections[4], sections[1]);
-      panels[2].append(sections[0], document.getElementById('booking-review'), sections[5], document.getElementById('booking-edit-history'), sections[6]);
-      document.getElementById('booking-intent').closest('.form-section').id='booking-intent-section';
-      document.querySelector('#add-booking form').addEventListener('input', updateBookingReview);
-      document.querySelector('#add-booking form').addEventListener('change', updateBookingReview);
-      ['date','days-at-shop','major-end-date','job-type'].forEach(id=>document.getElementById(id).addEventListener('change',updateCapacityPreview));
+      if (!form || form.dataset.compactReady) return;
+      form.dataset.compactReady='true';
+      const sections=Array.from(form.querySelectorAll(':scope > .form-section'));
+      const [intent,capacity,customer,schedule,services,payment,advanced]=sections;
+      intent.id='booking-intent-section';
+      customer.id='booking-customer-section';schedule.id='booking-schedule-section';services.id='booking-services-section';
+      const paymentGroup=homeNode('section','booking-compact-section');paymentGroup.id='booking-payment-notes-section';
+      const heading=(section,text)=>{section.querySelector('.form-section-title').textContent=text;};
+      heading(customer,'01 · Pelanggan');heading(schedule,'02 · Jadual tempahan');heading(services,'03 · Pilih servis');
+      paymentGroup.append(homeNode('h3','form-section-title','04 · Bayaran & nota'));
       const lookup=document.getElementById('customer-lookup');
+      customer.querySelector('.form-section-title').after(lookup.parentElement);
+      const identity=homeNode('div','form-row');identity.append(document.getElementById('name').parentElement,document.getElementById('phone').parentElement);lookup.parentElement.after(identity);
+      const seats=homeNode('fieldset','booking-choice-group');seats.id='booking-seat-options';seats.append(homeNode('legend','','Jenis seat'));
+      for(const [value,label] of [['','Tidak direkod'],['Fabric Seat','Fabric'],['Leather Seat','Leather'],['Combi','Combi']]){
+        const option=homeNode('label','booking-choice');const radio=document.createElement('input');radio.type='radio';radio.name='booking-seat-type';radio.value=value;radio.checked=!value;option.append(radio,document.createTextNode(label));seats.append(option);
+      }
+      customer.append(seats);
+      // Customer requests and operational overrides remain available, outside the primary flow.
+      document.getElementById('booking-other-details').append(document.getElementById('customer-request').parentElement);
+      capacity.classList.add('booking-capacity-fields');capacity.querySelector('.form-section-title').remove();schedule.append(capacity);
+      const days=document.getElementById('days-at-shop');days.previousElementSibling.textContent='Tempoh kerja';days.parentElement.parentElement.classList.add('booking-duration-row');
+      const choices=homeNode('div','booking-duration-options');choices.setAttribute('role','group');choices.setAttribute('aria-label','Tempoh kerja');
+      for(const [value,label] of [['1','1 hari'],['2','2 hari'],['3','3 hari'],['other','Lain-lain']]){
+        const button=homeNode('button','',label);button.type='button';button.dataset.days=value;
+        button.onclick=()=>{if(value!=='other'){days.value=value;days.dispatchEvent(new Event('change',{bubbles:true}));}else{days.hidden=false;choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));days.focus({preventScroll:true});}};choices.append(button);
+      }
+      days.before(choices);days.setAttribute('aria-label','Tempoh kerja dalam hari');
+      intent.querySelector('.form-section-title').textContent='Status tempahan';
+      document.querySelector('#add-booking .booking-journey').setAttribute('aria-label','Jenis rekod');
+      paymentGroup.append(document.querySelector('#add-booking .booking-journey'),intent,payment);
+      payment.querySelector('.form-section-title').remove();
+      const notes=document.getElementById('notes').parentElement;notes.querySelector('label').textContent='Nota tambahan (pilihan)';paymentGroup.append(notes,advanced);
+      const breakdown=payment.querySelector('.deposit-breakdown');const totals=homeNode('details','booking-payment-breakdown');totals.append(homeNode('summary','','Pecahan bayaran'),breakdown);payment.append(totals);
+      const review=homeNode('details','booking-review-disclosure');review.append(homeNode('summary','','Semak semua maklumat'),document.getElementById('booking-review'));paymentGroup.append(review,document.getElementById('booking-edit-history'));
+      form.insertBefore(customer,form.querySelector('.booking-form-actions'));customer.after(schedule);schedule.after(services);services.after(paymentGroup);
+      const labels={name:'Nama pelanggan *',phone:'Nombor telefon *',car:'Model kereta *',plate:'No. plat',date:'Tarikh *',time:'Masa *', 'job-type':'Jenis kerja','allow-quick-jobs':'Benarkan Quick Job sepanjang tempoh ini?', 'major-end-date':'Jangka siap'};
+      for(const [id,text] of Object.entries(labels)){const input=document.getElementById(id);let label=form.querySelector('label[for="'+id+'"]') || input.parentElement.querySelector('label');if(id==='date')label=input.parentElement.parentElement.querySelector('label');if(label){label.htmlFor=id;label.textContent=text;}}
+      document.getElementById('deposit').inputMode='decimal';document.getElementById('deposit-paid').inputMode='decimal';
       lookup.setAttribute('aria-controls','customer-matches');
-      selectBookingJourney('Booking');
-      showBookingStep(1);
-      renderServiceCategories();
+      form.addEventListener('input',event=>{const input=event.target;if(input.matches('[aria-invalid="true"]')&&input.checkValidity()){input.removeAttribute('aria-invalid');const error=form.querySelector('[data-error-for="'+input.id+'"]');if(error){input.setAttribute('aria-describedby',(input.getAttribute('aria-describedby') || '').split(' ').filter(id=>id!==error.id).join(' '));error.remove();}if(!form.querySelector('[data-error-for]'))document.getElementById('booking-validation-summary').hidden=true;}updateBookingReview();});
+      form.addEventListener('change',updateBookingReview);
+      form.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches('input[type=text],input[type=search],input[type=tel],input[type=number]'))event.preventDefault();});
+      ['date','days-at-shop','major-end-date','job-type'].forEach(id=>document.getElementById(id).addEventListener('change',updateCapacityPreview));
+      selectBookingJourney('Booking');renderServiceCategories();
+      const updateFooterInset=()=>{
+        if(!document.getElementById('add-booking').classList.contains('active'))return;
+        const nav=document.querySelector('.bottom-nav').getBoundingClientRect();const viewport=window.visualViewport;
+        const keyboardInset=viewport?Math.max(0,innerHeight-viewport.height-viewport.offsetTop):0;
+        // Read the unchanged navigation geometry; do not modify the shared navigation.
+        const navInset=nav.width>innerWidth/2?Math.max(0,innerHeight-nav.top):0;
+        document.getElementById('add-booking').style.setProperty('--booking-footer-inset',Math.max(navInset,keyboardInset)+'px');
+      };
+      const observer=new ResizeObserver(updateFooterInset);observer.observe(document.querySelector('.bottom-nav'));
+      window.addEventListener('resize',updateFooterInset);window.visualViewport?.addEventListener('resize',updateFooterInset);window.visualViewport?.addEventListener('scroll',updateFooterInset);
+      document.getElementById('add-booking')._updateFooterInset=updateFooterInset;
     }
     function selectBookingJourney(journey) {
       if (editingBookingId !== null) {
@@ -3607,7 +3648,7 @@ function renderPhase1Metrics() {
       updateBookingIntent();
       document.querySelectorAll('[data-journey]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.journey === journey)));
       document.getElementById('car').required = journey === 'Booking';
-      document.getElementById('car-label').textContent = journey === 'Booking' ? 'Car Model *' : 'Car Model (jika diketahui)';
+      document.getElementById('car-label').textContent = journey === 'Booking' ? 'Model kereta *' : 'Model kereta (jika diketahui)';
       document.getElementById('date').required = journey === 'Booking';
       document.getElementById('time').required = journey === 'Booking';
       document.getElementById('booking-intent-section').hidden = journey !== 'Booking';
@@ -3620,33 +3661,13 @@ function renderPhase1Metrics() {
       showBookingStep(bookingStep);
     }
     function showBookingStep(step) {
-      const previousStep=bookingStep;
-      bookingStep = Math.min(3, Math.max(1, step));
-      document.querySelectorAll('.booking-step-panel').forEach(panel => panel.hidden = Number(panel.dataset.panel) !== bookingStep);
-      document.querySelectorAll('[data-booking-step]').forEach(button => button.setAttribute('aria-current', Number(button.dataset.bookingStep) === bookingStep ? 'step' : 'false'));
-      document.getElementById('booking-back-btn').hidden = bookingStep === 1;
-      document.getElementById('booking-next-btn').hidden = bookingStep === 3;
-      document.getElementById('save-booking-btn').hidden = bookingStep !== 3;
+      // Compatibility for existing callers. All four sections stay visible.
+      bookingStep=Math.min(3,Math.max(1,step));
       updateBookingReview();
-      if(previousStep!==bookingStep) {
-        const panel=document.querySelector('.booking-step-panel[data-panel="'+bookingStep+'"]');
-        if(panel) {
-          if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
-          const header=document.querySelector('.header');
-          const inset=header?Math.max(0,header.getBoundingClientRect().bottom):0;
-          window.scrollTo({top:Math.max(0,window.scrollY+panel.getBoundingClientRect().top-inset-12),behavior:'instant'});
-        }
-      }
     }
     function nextBookingStep() {
-      if (bookingStep === 1) {
-        for (const id of ['name','phone',...(bookingJourney === 'Booking' ? ['car'] : [])]) {
-          const input=document.getElementById(id); if (!input.reportValidity()) return;
-        }
-      }
-      if (bookingStep === 2 && serviceFormIssue()) { alert(serviceFormIssue()); return; }
-      if(bookingStep===2&&bookingJourney==='Booking'){for(const id of ['date','time'])if(!document.getElementById(id).reportValidity())return;}
-      showBookingStep(bookingStep + 1);
+      // Validation belongs exclusively to the explicit save action.
+      showBookingStep(bookingStep+1);
     }
     function updateBookingReview() {
       const box=document.getElementById('booking-review'); if (!box) return;
@@ -3655,6 +3676,11 @@ function renderPhase1Metrics() {
       field('Customer', document.getElementById('name').value);
       field('Kereta', document.getElementById('car').value);
       const selected=collectServices();
+      const count=document.getElementById('booking-selected-count'),price=document.getElementById('booking-sticky-price');
+      if(count)count.textContent=selected.length+' servis dipilih';
+      if(price)price.textContent=selected.some(i=>i.price===null)?'Isi harga servis':serviceMoney(serviceFormTotal());
+      document.querySelectorAll('#add-booking [data-days]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.days===document.getElementById('days-at-shop').value || button.dataset.days==='other' && Number(document.getElementById('days-at-shop').value)>3)));
+      const days=document.getElementById('days-at-shop');if(days)days.hidden=Number(days.value)<=3;
       field('Servis', selected.length ? selected.map(item=>item.name).join(', ') : bookingJourney==='Enquiry' ? 'Belum ditetapkan (Enquiry)' : 'Belum dipilih');
       selected.forEach(item=>{const row=homeNode('div','review-service-item');row.append(homeNode('span','',item.name||'Servis lain'),homeNode('strong','',item.price===null?'Harga belum diisi':item.price===0?'FOC · RM0.00':serviceMoney(item.price)));box.append(row);});
       field('Harga', selected.some(i=>i.price===null)?'Harga belum lengkap':serviceMoney(serviceFormTotal()));
@@ -3704,10 +3730,11 @@ function renderPhase1Metrics() {
     async function saveBooking(e) {
       e.preventDefault();
       if (bookingSaveInFlight) return;
+      document.querySelector('#add-booking form').dataset.validationAttempted='true';
       for(const id of ['name','phone',...(bookingJourney==='Booking'?['car','date','time']:[])]) {
-        const input=document.getElementById(id); if(!input.value.trim()||!input.checkValidity()){const panel=input.closest('.booking-step-panel');if(panel)showBookingStep(Number(panel.dataset.panel));input.reportValidity();input.focus();alert('Lengkapkan maklumat '+id+' sebelum simpan.');return;}
+        const input=document.getElementById(id); if(!input.value.trim()||!input.checkValidity()){showBookingFieldError(input,'Lengkapkan '+(document.querySelector('#add-booking label[for="'+id+'"]')?.textContent || id).replace(' *','')+'.');return;}
       }
-      const serviceIssue=serviceFormIssue();if(serviceIssue){showBookingStep(2);alert(serviceIssue);return;}
+      const serviceIssue=serviceFormIssue();if(serviceIssue){const row=Array.from(document.querySelectorAll('#service-checklist .service-card')).find(row=>{const item=bookingServices.get(row.dataset.serviceKey);return item&&(!item.name||servicePrice(item.priceRaw)===null);});if(row?.hidden){serviceFilter='Semua';serviceQuery='';renderServiceCategories();}showBookingFieldError(row?.querySelector('.svc-price:not(:disabled)') || document.getElementById('service-search'),serviceIssue);return;}
       const labour=labourDuration();
       if(labour.error){alert(labour.error);return;}
       const otherCheck = document.getElementById('svc-other-check');
@@ -3783,6 +3810,7 @@ function renderPhase1Metrics() {
           existing.phone = document.getElementById('phone').value;
           existing.car = document.getElementById('car').value;
           existing.plate = document.getElementById('plate').value.toUpperCase();
+          const seatType=bookingSeatValue();if(seatType || Object.hasOwn(existing,'seatType'))existing.seatType=seatType;
           existing.service = serviceStr;
           existing.serviceItems = serviceItems;
           existing.date = document.getElementById('date').value;
@@ -3829,6 +3857,7 @@ function renderPhase1Metrics() {
         phone: document.getElementById('phone').value,
         car: document.getElementById('car').value,
         plate: document.getElementById('plate').value.toUpperCase(),
+        ...(bookingSeatValue()?{seatType:bookingSeatValue()}:{}),
         service: serviceStr,
         serviceItems: serviceItems,
         date: document.getElementById('date').value,
@@ -4510,37 +4539,55 @@ function renderPhase1Metrics() {
       else if (action === 'pickup-message') sendPickup(id, clickEvent);
     }
 
-    function closeBookingDetails() { document.getElementById('booking-detail-modal').hidden=true; }
+    function closeBookingDetails() {
+      const modal=document.getElementById('booking-detail-modal');if(modal.hidden)return;
+      modal.hidden=true;bookingDetailSyncObserver?.disconnect();
+      document.body.style.overflow=bookingDetailReturn?.overflow || '';
+      if(bookingDetailReturn){window.scrollTo({left:bookingDetailReturn.x,top:bookingDetailReturn.y,behavior:'instant'});bookingDetailReturn.focus?.focus({preventScroll:true});}
+      bookingDetailReturn=null;
+    }
     function openBookingDetails(id) {
-      const booking=state.bookings.find(b=>String(b.id)===String(id)); if(!booking) return;
-      const panel=document.getElementById('booking-detail-content'); panel.replaceChildren();
-      const add=(tag, className, value, parent=panel)=>{ const el=document.createElement(tag); el.className=className; el.textContent=value == null ? '' : String(value); parent.appendChild(el); return el; };
-      add('h2','booking-detail-name',booking.name || 'Customer');
-      add('p','booking-detail-meta',[booking.car,booking.plate,booking.phone,bookingStatusLabel(booking)].filter(Boolean).join(' · '));
+      const booking=state.bookings.find(b=>String(b.id)===String(id));if(!booking)return;
+      const modal=document.getElementById('booking-detail-modal');
+      if(modal.hidden)bookingDetailReturn={x:scrollX,y:scrollY,focus:document.activeElement,overflow:document.body.style.overflow};
+      const panel=document.getElementById('booking-detail-content');panel.replaceChildren();
+      const add=(tag,className,value,parent=panel)=>{const el=homeNode(tag,className,value==null?'':String(value));parent.append(el);return el;};
+      const customer=add('div','booking-detail-customer',''),identity=add('div','','',customer);
+      add('h2','booking-detail-name',booking.name || 'Customer',identity);
+      add('p','booking-detail-meta',[booking.car,booking.plate].filter(Boolean).join(' · ') || 'Maklumat kereta belum direkod',identity);
+      const badge=add('span','booking-detail-status',bookingStatusLabel(booking),customer);badge.dataset.status=booking.status;
+      const sync=add('p','booking-detail-sync','');
+      const updateSync=()=>{const source=document.getElementById('header-sync');sync.textContent='Cloud: '+(document.getElementById('sync-badge-label')?.textContent || 'Belum disahkan');sync.title=[source?.title,document.getElementById('sync-popover-detail')?.textContent].filter(Boolean).join(' · ');};
+      updateSync();bookingDetailSyncObserver?.disconnect();bookingDetailSyncObserver=new MutationObserver(updateSync);bookingDetailSyncObserver.observe(document.querySelector('.sync-control'),{subtree:true,childList:true,characterData:true,attributes:true});
+      const money=bookingPaymentBreakdown(booking),summary=add('section','booking-detail-payment','');summary.setAttribute('aria-label','Ringkasan bayaran');
+      add('p','booking-detail-caption','Ringkasan bayaran',summary);const figures=add('div','booking-detail-figures','',summary);
+      for(const [label,value,tone] of [['Harga servis',money.total,''],['Diterima',money.paid,'is-paid'],['Baki',money.outstanding,money.outstanding>0?'is-due':'is-paid']]){const item=add('div','','',figures);add('span','',label,item);add('strong',tone,'RM'+value.toFixed(2),item);}
+      const percent=money.total>0?Math.min(100,Math.max(0,money.paid/money.total*100)):0;
+      const progress=add('progress','booking-detail-progress','',summary);progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Peratus bayaran diterima');
+      add('p','booking-detail-caption',Math.round(percent)+'% bayaran diterima',summary);
       const actions=add('div','booking-detail-actions','');
-      const action=(label,fn)=>{ const button=add('button','booking-detail-action',label,actions); button.type='button'; button.onclick=fn; };
-      if(isComplete(booking)||booking.status==='Enquiry')action(isComplete(booking)?'Resit':'Quotation',()=>{closeBookingDetails();showReceipt(booking.id);});
-      action('WhatsApp',()=>openBookingQuickReply(booking.id));
-      action('Edit',()=>{closeBookingDetails();editBooking(booking.id);});
-      action('Tambah bayaran baru',async()=>{await addPaymentForBooking(booking.id);openBookingDetails(booking.id);});
-      if (['Enquiry','Pending'].includes(booking.status)) action('Sahkan Booking / Rekod Deposit',async()=>{
-        if (!confirm('Sahkan booking ini? Sistem akan semak bayaran yang sudah direkod. Jika deposit belum direkod, masukkan bayaran sebenar yang diterima.')) return;
-        await updateStatus(booking.id,'Booking');
-        openBookingDetails(booking.id);
-      });
-      if (['Enquiry','Pending'].includes(booking.status)) action('Minta deposit',()=>{openBookingQuickReply(booking.id);const select=document.getElementById('booking-reply-template');select.value='deposit';previewBookingReply();});
-      if (booking.status==='Postponed') action('Atur semula',()=>{closeBookingDetails();editBooking(booking.id);});
-      if (booking.status==='Postponed') action('Sahkan semula',()=>{if(confirm('Sahkan semula tarikh dan deposit booking ini?')) updateStatus(booking.id,'Booking');});
-      if (!['Cancelled'].includes(booking.status) && !isComplete(booking)) action('Batal booking',()=>{if(confirm('Batalkan booking ini? Rekod bayaran tidak akan dipadam.')) {closeBookingDetails();updateStatus(booking.id,'Cancelled');}});
-      const section=(title,rows)=>{ const box=add('section','booking-detail-section',''); add('h3','',title,box); rows.forEach(([label,value])=>{const row=add('div','booking-detail-row','',box);add('span','',label,row);add('strong','',value ?? '-',row);}); };
-      section('Customer',[['Telefon',booking.phone||'-'],['Model kereta',booking.car||'-'],['Plate',booking.plate||'-'],['Jenis seat',booking.seatType||'Tidak direkod']]);
-      section('Booking',[['Tarikh',formatBookingDate(booking.date)||'-'],['Masa',booking.time||'-'],['Servis',booking.service||'-'],['Jenis kerja',booking.jobType==='major'?'Major':booking.jobType==='quick'?'Quick':'Standard'],['Jangka siap',formatBookingDate(booking.endDate||booking.date)||'-'],['Status',bookingStatusLabel(booking)],['Nota',booking.notes||'-']]);
-      const money=bookingPaymentBreakdown(booking);
-      section('Payment',[['Harga servis','RM'+money.total.toFixed(2)],['Deposit diminta','RM'+money.requested.toFixed(2)],['Bayaran diterima','RM'+money.paid.toFixed(2)],['Deposit masih perlu','RM'+money.depositRemaining.toFixed(2)],['Baki servis','RM'+money.outstanding.toFixed(2)],['Lebihan / refund','RM'+money.overpayment.toFixed(2)]]);
-      const history=(state.payments||[]).filter(payment=>String(payment.jobId)===String(booking.id));
-      const historyBox=add('section','booking-detail-section','');add('h3','','Sejarah bayaran',historyBox);renderEditablePaymentHistory(historyBox,booking.id);
-      section('Job Progress',[['Booking disahkan',['Booking','In Progress'].includes(booking.status)||isComplete(booking)?'Ya':'Belum'],['Kereta diterima',booking.arrivedAt?formatBookingDate(booking.arrivedAt):'-'],['Kerja siap',booking.pickupReadyAt?formatBookingDate(booking.pickupReadyAt):'-'],['Kereta diambil',booking.completedAt?formatBookingDate(booking.completedAt):'-']]);
-      document.getElementById('booking-detail-modal').hidden=false;
+      const button=(label,fn,parent=actions)=>{const b=add('button','booking-detail-action',label,parent);b.type='button';b.onclick=fn;return b;};
+      button('◌  WhatsApp',()=>openBookingQuickReply(booking.id));button('✎  Edit tempahan',()=>{closeBookingDetails();editBooking(booking.id);});
+      const section=(title,parent=panel)=>{const box=add('section','booking-detail-section','',parent);add('h3','',title,box);return box;};
+      const row=(box,label,value)=>{const line=add('div','booking-detail-row','',box);add('span','',label,line);add('strong','',value==null||value===''?'-':value,line);};
+      const service=section('Maklumat servis');row(service,'Servis',booking.service || '-');row(service,'Jenis kerja',booking.jobType==='major'?'Major':booking.jobType==='quick'?'Quick':'Standard');
+      const dates=add('div','booking-detail-dates','',service);
+      for(const [label,date,time] of [['Tarikh masuk',booking.date,booking.time],['Jangka siap',booking.endDate || booking.date,'']]){const col=add('div','','',dates);add('span','',label,col);add('strong','',date?new Date(date+'T00:00:00').toLocaleDateString('ms-MY',{day:'numeric',month:'short',year:'numeric'}):'-',col);if(time)add('small','',time,col);}
+      if(booking.notes){add('p','booking-detail-caption','Nota',service);add('p','booking-detail-note',booking.notes,service);}
+      const disclosure=title=>{const details=add('details','booking-detail-disclosure','');add('summary','',title,details);return details;};
+      const info=disclosure('Maklumat pelanggan');for(const [label,value] of [['Nama',booking.name],['Telefon',booking.phone],['Model kereta',booking.car],['No. plat',booking.plate],['Jenis seat',booking.seatType || 'Tidak direkod'],['Sumber pelanggan',booking.customerSource]])row(info,label,value);
+      const history=disclosure('Sejarah bayaran');for(const [label,value] of [['Deposit diminta',money.requested],['Deposit masih perlu',money.depositRemaining],['Lebihan / refund',money.overpayment]])row(history,label,'RM'+value.toFixed(2));renderEditablePaymentHistory(history,booking.id);
+      const job=disclosure('Kemajuan kerja');for(const [label,value] of [['Booking disahkan',['Booking','In Progress'].includes(booking.status)||isComplete(booking)?'Ya':'Belum'],['Kereta diterima',booking.arrivedAt?formatBookingDate(booking.arrivedAt):'-'],['Kerja siap',booking.pickupReadyAt?formatBookingDate(booking.pickupReadyAt):'-'],['Kereta diambil',booking.completedAt?formatBookingDate(booking.completedAt):'-']])row(job,label,value);
+      const menu=document.getElementById('booking-detail-menu');menu.replaceChildren();menu.hidden=true;document.getElementById('booking-detail-more').setAttribute('aria-expanded','false');
+      const secondary=(label,fn,danger=false)=>{const b=button(label,()=>{toggleBookingDetailMenu(false);fn();},menu);if(danger)b.classList.add('is-danger');};
+      if(isComplete(booking)||booking.status==='Enquiry')secondary(isComplete(booking)?'Resit':'Quotation',()=>{closeBookingDetails();showReceipt(booking.id);});
+      if(['Enquiry','Pending'].includes(booking.status))secondary('Sahkan Booking / Rekod Deposit',async()=>{if(!confirm('Sahkan booking ini? Sistem akan semak bayaran yang sudah direkod. Jika deposit belum direkod, masukkan bayaran sebenar yang diterima.'))return;await updateStatus(booking.id,'Booking');if(!modal.hidden)openBookingDetails(booking.id);});
+      if(['Enquiry','Pending'].includes(booking.status))secondary('Minta deposit',()=>{openBookingQuickReply(booking.id);document.getElementById('booking-reply-template').value='deposit';previewBookingReply();});
+      if(booking.status==='Postponed'){secondary('Atur semula',()=>{closeBookingDetails();editBooking(booking.id);});secondary('Sahkan semula',()=>{if(confirm('Sahkan semula tarikh dan deposit booking ini?'))updateStatus(booking.id,'Booking');});}
+      if(booking.status!=='Cancelled'&&!isComplete(booking))secondary('Batal booking',()=>{if(confirm('Batalkan booking ini? Rekod bayaran tidak akan dipadam.')){closeBookingDetails();updateStatus(booking.id,'Cancelled');}},true);
+      document.getElementById('booking-detail-more').disabled=!menu.children.length;
+      const pay=document.getElementById('booking-detail-pay');pay.disabled=false;pay.onclick=async()=>{if(pay.disabled)return;pay.disabled=true;try{await addPaymentForBooking(booking.id);if(!modal.hidden)openBookingDetails(booking.id);}finally{pay.disabled=false;}};
+      modal.hidden=false;document.body.style.overflow='hidden';modal.querySelector('.booking-detail-panel').scrollTop=0;panel.scrollTop=0;modal.querySelector('.booking-detail-back').focus({preventScroll:true});
     }
 
     function renderBookings() {
@@ -5246,9 +5293,9 @@ function renderPhase1Metrics() {
       const toggle = document.getElementById('enquiry-walk-in-toggle'); if (toggle) toggle.hidden = true;
       bookingEditSnapshot = '';
       const sb = document.getElementById('save-booking-btn');
-      if (sb) sb.textContent = 'Simpan';
+      if (sb) sb.textContent = 'Simpan booking';
       const hdr = document.getElementById('add-booking-title');
-      if (hdr) hdr.textContent = 'New Customer / Booking';
+      if (hdr) hdr.textContent = 'Tempahan Baharu';
       const meta=document.getElementById('booking-edit-meta'); if(meta) meta.hidden=true;
       const cancel=document.getElementById('booking-cancel-btn'); if(cancel) cancel.hidden=true;
       const history=document.getElementById('booking-edit-history'); if(history) { history.hidden=true; history.replaceChildren(); }
@@ -5270,6 +5317,7 @@ function renderPhase1Metrics() {
       resetEditMode();
       const form = document.querySelector('#add-booking form');
       if (form) form.reset();
+      setBookingSeatValue('');
       document.getElementById('job-type').value = 'standard';
       document.getElementById('allow-quick-jobs').value = 'yes';
       document.getElementById('major-end-date').value = '';
@@ -5284,6 +5332,7 @@ function renderPhase1Metrics() {
       selectBookingJourney('Booking');
       showBookingStep(1);
       goToPage('add-booking');
+      resetBookingViewport();
     }
 
     // Tap tarikh dalam Calendar -> terus buka Add Booking dengan tarikh dah auto-isi
@@ -5303,6 +5352,7 @@ function renderPhase1Metrics() {
         document.getElementById('phone').value = booking.phone;
         document.getElementById('car').value = booking.car;
         document.getElementById('plate').value = booking.plate || '';
+        setBookingSeatValue(booking.seatType || '');
         document.getElementById('job-type').value = ['major','quick'].includes(booking.jobType) ? booking.jobType : 'standard';
         document.getElementById('allow-quick-jobs').value = booking.allowQuickJobsDuringJob === false ? 'no' : 'yes';
         document.getElementById('major-end-date').value = booking.endDate || '';
@@ -5353,7 +5403,7 @@ function renderPhase1Metrics() {
         document.getElementById('service-categories').hidden = false;
         document.getElementById('booking-other-details').hidden = bookingJourney === 'Enquiry';
         document.getElementById('car').required = bookingJourney === 'Booking';
-        document.getElementById('car-label').textContent = bookingJourney === 'Booking' ? 'Car Model *' : 'Car Model (jika diketahui)';
+        document.getElementById('car-label').textContent = bookingJourney === 'Booking' ? 'Model kereta *' : 'Model kereta (jika diketahui)';
         document.getElementById('date').required = bookingJourney === 'Booking';
         document.getElementById('time').required = bookingJourney === 'Booking';
         document.getElementById('booking-edit-meta').textContent = 'ID ' + booking.id + ' · ' + bookingStatusLabel(booking);
@@ -5372,6 +5422,7 @@ function renderPhase1Metrics() {
         if (hdr) hdr.textContent = 'Edit Booking — ' + (booking.name || 'Customer');
         bookingEditSnapshot = bookingFormSnapshot();
         goToPage('add-booking');
+        resetBookingViewport();
       }
     }
 
@@ -5395,7 +5446,7 @@ function renderPhase1Metrics() {
       document.getElementById('car').required = true;
       document.getElementById('date').required = true;
       document.getElementById('time').required = true;
-      document.getElementById('car-label').textContent = 'Car Model *';
+      document.getElementById('car-label').textContent = 'Model kereta *';
       document.getElementById('add-booking-title').textContent = 'Jadikan Booking — ' + (booking.name || 'Customer');
       document.getElementById('save-booking-btn').textContent = 'Simpan booking';
       document.getElementById('enquiry-walk-in-toggle').hidden = false;
@@ -5404,7 +5455,7 @@ function renderPhase1Metrics() {
       updateDepositWaiver();
       showBookingStep(2);
       bookingEditSnapshot = bookingFormSnapshot();
-      requestAnimationFrame(() => document.getElementById('service-categories')?.scrollIntoView({ block:'start' }));
+      resetBookingViewport();
     }
     function toggleEnquiryWalkIn() {
       if (bookingConversionId === null) return;
@@ -6928,6 +6979,45 @@ function renderPhase1Metrics() {
         }
       }
     }
+
+    let bookingDetailReturn=null,bookingDetailSyncObserver=null;
+    function toggleBookingDetailMenu(force) {
+      const menu=document.getElementById('booking-detail-menu'),button=document.getElementById('booking-detail-more');
+      const open=force===undefined?menu.hidden:force;menu.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)menu.querySelector('button')?.focus({preventScroll:true});
+    }
+    function bookingSeatValue() {return document.querySelector('#add-booking input[name="booking-seat-type"]:checked')?.value || '';}
+    function setBookingSeatValue(value) {
+      const group=document.getElementById('booking-seat-options');if(!group)return;
+      group.querySelector('[data-legacy-seat]')?.remove();
+      if(!Array.from(group.querySelectorAll('input')).some(input=>input.value===value)){const label=homeNode('label','booking-choice');label.dataset.legacySeat='true';const input=document.createElement('input');input.type='radio';input.name='booking-seat-type';input.value=value;label.append(input,document.createTextNode(value));group.append(label);}
+      group.querySelectorAll('input').forEach(input=>input.checked=input.value===value);
+    }
+    function resetBookingViewport() {
+      const root=document.getElementById('add-booking'),form=root.querySelector('form');
+      if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+      delete form.dataset.validationAttempted;
+      form.querySelectorAll('[data-error-for]').forEach(el=>{const input=document.getElementById(el.dataset.errorFor);if(input)input.setAttribute('aria-describedby',(input.getAttribute('aria-describedby') || '').split(' ').filter(id=>id!==el.id).join(' '));el.remove();});form.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
+      const summary=document.getElementById('booking-validation-summary');summary.hidden=true;summary.textContent='';
+      // Only reset scroll containers owned by this view. Do not touch other pages or their lists.
+      root.scrollTop=0;form.scrollTop=0;document.getElementById('service-checklist').scrollTop=0;
+      for(let parent=root.parentElement;parent&&parent!==document.body;parent=parent.parentElement){if(parent.scrollHeight>parent.clientHeight&&/(auto|scroll)/.test(getComputedStyle(parent).overflowY))parent.scrollTop=0;}
+      root._updateFooterInset?.();window.scrollTo({left:0,top:0,behavior:'instant'});
+    }
+    function showBookingFieldError(input,message) {
+      const root=document.getElementById('add-booking'),summary=document.getElementById('booking-validation-summary');summary.hidden=false;summary.textContent=message;
+      const disclosure=input.closest('details');if(disclosure)disclosure.open=true;
+      input.setAttribute('aria-invalid','true');let error=root.querySelector('[data-error-for="'+input.id+'"]');
+      if(!error){error=homeNode('p','booking-field-error');error.dataset.errorFor=input.id;error.id=input.id+'-error';input.after(error);}
+      error.textContent=message;input.setAttribute('aria-describedby',[...new Set((input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean).concat(error.id))].join(' '));
+      input.focus({preventScroll:true});input.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    document.addEventListener('keydown',event=>{
+      const modal=document.getElementById('booking-detail-modal');if(modal.hidden||!document.getElementById('booking-reply-modal').hidden||document.querySelector('.payment-correction-overlay')||document.getElementById('receive-payment-modal'))return;
+      if(event.key==='Escape'){event.preventDefault();if(!document.getElementById('booking-detail-menu').hidden){toggleBookingDetailMenu(false);document.getElementById('booking-detail-more').focus({preventScroll:true});}else closeBookingDetails();}
+      if(event.key==='Tab'){const focusable=Array.from(modal.querySelectorAll('button:not(:disabled),summary,input:not(:disabled),select,textarea,a[href]')).filter(el=>el.getClientRects().length);const first=focusable[0],last=focusable[focusable.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
+    });
+    document.addEventListener('click',event=>{if(!document.getElementById('booking-detail-modal').hidden&&!event.target.closest('.booking-detail-overflow'))toggleBookingDetailMenu(false);});
+
     document.addEventListener('DOMContentLoaded', initBookingWizard);
     window.addEventListener('beforeunload', event => { if (editingBookingId !== null && bookingEditSnapshot && bookingFormSnapshot() !== bookingEditSnapshot) { event.preventDefault(); event.returnValue=''; } });
   </script>
@@ -7083,6 +7173,172 @@ function renderPhase1Metrics() {
 #add-booking #booking-review .review-service-item strong{font-size:13px}
 @media(max-width:1100px){#add-booking #service-checklist{grid-template-columns:1fr}}
 @media(max-width:480px){#add-booking .service-section{padding:16px 13px}#add-booking .service-card{grid-template-columns:23px minmax(0,1fr) 83px;gap:9px;padding:12px 10px;min-height:94px}#add-booking .service-card .svc-label{font-size:13px}#add-booking .service-card .svc-price{padding:8px;font-size:16px}#add-booking .service-summary-total{font-size:21px}#add-booking .service-live-summary{padding:13px}#add-booking .service-category-chips{gap:6px}#add-booking .service-category-chips button{min-height:42px;padding:8px 12px}}
+
+</style>
+<style id="booking-mobile-refinement">
+/* Local tokens: these never apply to another page or shared modal. */
+#add-booking,#booking-detail-modal{--booking-primary:#302c40;--booking-accent:#7663b2;--booking-bg:#f6f6f9;--booking-text:#252535;--booking-muted:#717184;--booking-line:#e4e3eb;--booking-success:#27865c;--booking-danger:#c43d3d;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--booking-text);font-size:14px;line-height:1.5}
+#add-booking * ,#booking-detail-modal *{box-sizing:border-box}
+#add-booking [hidden],#booking-detail-modal [hidden]{display:none!important}
+#add-booking{max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--booking-line);border-radius:12px;padding:0 16px;--booking-footer-inset:78px}
+#add-booking .booking-page-head{display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:8px 0;margin:0;border-bottom:1px solid var(--booking-line)}
+#add-booking .booking-page-head>div{flex:1;min-width:0}
+#add-booking .booking-page-head .section-title{font:600 21px/1.35 Inter,system-ui,sans-serif;letter-spacing:0;margin:0;color:var(--booking-text);overflow-wrap:anywhere}
+#add-booking .booking-page-head .section-subtitle{display:none}
+#add-booking .booking-edit-meta{font-size:12px;margin:4px 0;color:var(--booking-muted)}
+#add-booking .booking-form-back{background:none;border:0;width:44px;min-width:44px;height:44px;margin-left:-10px;font:20px system-ui;cursor:pointer;color:var(--booking-primary)}
+#add-booking .booking-wa-button{display:none}
+#add-booking form{display:block;padding:0 0 12px;margin:0;background:none;border:0;min-width:0}
+#add-booking .form-section,#add-booking .booking-compact-section{display:block;border:0;border-radius:0;background:none;box-shadow:none;padding:20px 0;margin:0;min-width:0}
+#add-booking .form-section+.form-section,#add-booking .booking-compact-section{border-top:1px solid var(--booking-line)}
+#add-booking .form-section-title{font-size:15px;font-weight:600;line-height:1.5;margin:0 0 12px;padding:0;color:var(--booking-text);border:0;letter-spacing:0;text-transform:none}
+#add-booking label{font-size:13px;line-height:1.4;font-weight:500;color:#565667;display:block;margin:0 0 4px}
+#add-booking input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#add-booking select,#add-booking textarea{font:400 14px/1.4 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--booking-text);background:#fff;border:1px solid var(--booking-line);border-radius:8px!important;box-shadow:none;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 12px;max-width:100%}
+#add-booking input::placeholder,#add-booking textarea::placeholder{color:#7a7a89;opacity:1}
+#add-booking input:disabled{background:var(--booking-bg);color:var(--booking-muted)}
+#add-booking textarea{height:auto!important;min-height:68px;resize:vertical}
+#add-booking .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0}
+#add-booking .form-row>div{min-width:0}
+#add-booking #booking-customer-section>div:not(.form-row){margin-bottom:12px}
+#add-booking #date-display{min-height:44px;padding:10px 12px!important;font-size:14px!important;border:1px solid var(--booking-line)!important;border-radius:8px!important}
+#add-booking .booking-capacity-fields{border:0!important;padding:12px 0 0;margin:0}
+#add-booking .booking-capacity-fields .form-row{margin-top:0}
+#add-booking .booking-capacity-preview{font-size:12px;line-height:1.5;margin:8px 0 0;padding:0;background:none;border:0;color:var(--booking-muted)}
+#add-booking .booking-choice-group{border:0;padding:0;margin:14px 0 0;display:flex;gap:0 12px;flex-wrap:wrap;min-width:0}
+#add-booking .booking-choice-group legend{font-size:13px;color:#565667;padding:0;margin-bottom:2px}
+#add-booking label.booking-choice{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;font-size:13px;color:var(--booking-text);cursor:pointer}
+#add-booking .booking-choice input{appearance:auto!important;width:18px;height:18px;margin:0;padding:0;border:initial;accent-color:var(--booking-primary);min-height:0;box-shadow:none}
+#add-booking .booking-duration-options{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+#add-booking .booking-duration-options button{min-height:44px;padding:6px 10px;background:#fff;border:1px solid var(--booking-line);border-radius:8px;font:13px system-ui;color:var(--booking-text);cursor:pointer}
+#add-booking .booking-duration-options button[aria-pressed=true]{border-color:var(--booking-primary);background:var(--booking-primary);color:#fff}
+#add-booking #booking-schedule-section>.booking-duration-row{grid-template-columns:minmax(0,1fr)}
+#add-booking #service-categories{margin:12px 0 0;padding:0}
+#add-booking .service-section>div[style]{display:none}
+#add-booking .service-search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#add-booking #service-search{margin:0 0 8px;border-radius:8px!important}
+#add-booking .service-category-chips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;max-width:100%;padding:0 1px 6px;margin:0;scrollbar-width:thin}
+#add-booking .service-category-chips button{flex:0 0 auto;min-height:44px;padding:8px 13px;border:1px solid var(--booking-line);border-radius:22px;background:white;color:#565667;font:13px system-ui;white-space:nowrap;cursor:pointer}
+#add-booking .service-category-chips button[aria-pressed=true]{background:var(--booking-primary);border-color:var(--booking-primary);color:#fff}
+#add-booking .service-results-status{font-size:12px;margin:0 0 6px;color:var(--booking-muted)}
+#add-booking #service-checklist{display:block;padding:0;margin:0;max-height:none;overflow:visible;border:0;background:transparent}
+#add-booking #service-checklist .service-card{display:grid;grid-template-columns:28px minmax(0,1fr) 108px;align-items:center;gap:8px;min-height:58px;padding:6px 0;margin:0;border:0;border-bottom:1px solid #f0eff4;border-radius:0;background:#fff;box-shadow:none;transition:none;min-width:0}
+#add-booking #service-checklist .service-card.selected{background:#f8f7fb;box-shadow:inset 3px 0 var(--booking-accent)}
+#add-booking #service-checklist .svc-check{appearance:auto!important;-webkit-appearance:checkbox!important;position:relative;z-index:1;justify-self:center;width:20px!important;height:20px!important;min-width:20px;min-height:20px;margin:0;accent-color:var(--booking-primary);cursor:pointer}
+#add-booking .service-card .svc-label{position:relative;display:flex;align-items:center;min-height:44px;font-size:14px;line-height:1.4;font-weight:400;color:var(--booking-text);margin:0;overflow-wrap:anywhere}
+#add-booking .service-card .svc-label:before{content:"";position:absolute;right:100%;width:32px;top:0;bottom:0}
+#add-booking .service-card-price{position:relative;min-width:0;padding-right:4px}
+#add-booking .service-card-price>label{position:absolute;left:10px;top:13px;pointer-events:none;font-size:12px;font-weight:400;margin:0;color:var(--booking-muted)}
+#add-booking .service-card .svc-price{min-height:44px;width:100%;border-radius:8px!important;padding:10px 6px 10px 31px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+#add-booking #service-checklist .service-card .svc-price{width:100%!important;margin:0!important}
+#add-booking #service-checklist .service-card .svc-price{padding:10px 6px 10px 31px!important;font-size:14px!important;letter-spacing:0;color:var(--booking-text)}
+#add-booking #service-checklist .service-card.selected{background:#f8f7fb!important}
+#add-booking #service-checklist .service-card.selected .svc-label{color:var(--booking-text)!important;font-weight:500!important}
+#add-booking .service-card .svc-price::-webkit-inner-spin-button,#add-booking .service-card .svc-price::-webkit-outer-spin-button{appearance:none;margin:0}
+#add-booking .service-card .service-description{display:none}
+#add-booking #svc-other-name{font-size:14px;min-height:44px;margin:0 0 4px}
+#add-booking .service-live-summary{padding:0;margin:0;border:0;border-radius:0;background:none;position:static}
+#add-booking .service-live-summary:empty{display:none}
+#add-booking .service-warning,#add-booking .service-schedule-hint{margin:8px 0 0;padding:8px 0;border:0;background:none;font-size:12px;line-height:1.4;color:#655677}
+#add-booking .service-schedule-hint p{margin:0 0 6px}
+#add-booking .service-schedule-hint button{min-height:44px}
+#add-booking .booking-journey{display:flex;gap:6px;margin:0 0 12px}
+#add-booking .booking-journey button{flex:1;min-height:44px;padding:6px;border:1px solid var(--booking-line);border-radius:8px;font:13px system-ui;background:white;color:var(--booking-muted)}
+#add-booking .booking-journey button[aria-pressed=true]{color:var(--booking-primary);border-color:var(--booking-primary);background:var(--booking-bg)}
+#add-booking #booking-intent-section,#add-booking #booking-payment-section{border:0;padding:0;margin:0 0 12px}
+#add-booking #booking-intent-section .form-section-title{font-size:13px;font-weight:500;color:#565667;margin-bottom:4px}
+#add-booking #booking-intent-hint,#add-booking .booking-form-hint{font-size:12px!important;line-height:1.45;margin:6px 0 10px!important;color:var(--booking-muted)!important}
+#add-booking #deposit-request-fields{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#add-booking #deposit-request-fields label{margin:0}
+#add-booking #deposit{width:108px;font-variant-numeric:tabular-nums}
+#add-booking .deposit-waiver-fields{margin:8px 0}
+#add-booking .deposit-waiver-fields label{display:flex;align-items:center;gap:8px;min-height:44px}
+#add-booking input[type=checkbox]{appearance:auto!important;width:18px;height:18px;min-height:0;margin:0;padding:0;border:initial;box-shadow:none;accent-color:var(--booking-primary)}
+#add-booking #deposit-payment-fields>label{margin-top:10px}
+#add-booking .booking-payment-breakdown,#add-booking .booking-review-disclosure,#add-booking .booking-other-details{border:0;border-radius:0;padding:0;margin:12px 0 0;background:none}
+#add-booking summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:500;color:var(--booking-text);list-style:none}
+#add-booking summary:after{content:'⌄';font-size:16px}
+#add-booking details[open]>summary:after{content:'⌃'}
+#add-booking summary::-webkit-details-marker{display:none}
+#add-booking #booking-payment-notes-section>.form-section{padding:0;border:0}
+#add-booking .booking-other-grid{margin:8px 0;gap:12px}
+#add-booking .booking-other-grid>div{min-width:0}
+#add-booking .booking-other-grid label{margin-top:8px}
+#add-booking .booking-form-actions{position:sticky;bottom:var(--booking-footer-inset);z-index:90;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--booking-bg);border:0;border-radius:10px;margin:0;padding:10px 12px;box-shadow:0 0 0 6px #fff}
+#add-booking .booking-sticky-total{flex:1;min-width:100px;display:flex;flex-direction:column;gap:0;font-variant-numeric:tabular-nums}
+#add-booking .booking-sticky-total span{font-size:12px;color:var(--booking-muted)}
+#add-booking .booking-sticky-total strong{font-size:22px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+#add-booking .booking-form-actions button{flex:0 0 auto;min-height:44px;padding:10px 14px;font:600 13px/1.4 system-ui;border:1px solid var(--booking-line);border-radius:8px;cursor:pointer}
+#add-booking .booking-form-actions .form-submit-btn{margin:0;width:auto;background:var(--booking-primary);color:white;border-color:var(--booking-primary);box-shadow:none}
+#add-booking #booking-cancel-btn{background:#fff;color:var(--booking-primary)}
+#add-booking .booking-validation-summary,#add-booking .booking-field-error{color:#a82c2c;font-size:13px;line-height:1.4;margin:6px 0}
+#add-booking .booking-validation-summary{padding:10px;background:#fff1f1;border:1px solid #f0c8c8;border-radius:8px;margin-top:12px}
+#add-booking [aria-invalid=true]{border-color:var(--booking-danger)!important}
+#add-booking :is(input,select,textarea,button){scroll-margin-top:120px;scroll-margin-bottom:180px}
+#add-booking :is(input,select,textarea,button,summary):focus-visible,#booking-detail-modal :is(button,summary,input,select,textarea):focus-visible{outline:2px solid var(--booking-accent);outline-offset:3px}
+#add-booking button:disabled,#booking-detail-modal button:disabled{opacity:.65;cursor:wait}
+
+#booking-detail-modal{z-index:10000;padding:20px}
+#booking-detail-modal .booking-detail-panel{display:flex;flex-direction:column;width:min(100%,740px);max-height:calc(100dvh - 40px);padding:0;background:#fff;border:1px solid var(--booking-line);border-radius:12px;overflow:hidden;box-shadow:0 12px 40px #17142522}
+#booking-detail-modal .booking-detail-header{display:flex;align-items:center;gap:4px;padding:6px 12px;border-bottom:1px solid var(--booking-line);flex-shrink:0;position:relative}
+#booking-detail-modal .booking-detail-header h3{flex:1;font-size:20px;font-weight:600;margin:0;line-height:1.4}
+#booking-detail-modal .booking-detail-header button{width:44px;height:44px;border:0;border-radius:8px;background:#fff;color:var(--booking-primary);font:22px system-ui;cursor:pointer}
+#booking-detail-modal .booking-detail-overflow{position:relative}
+#booking-detail-modal #booking-detail-menu{position:absolute;top:46px;right:0;min-width:200px;padding:6px;z-index:2;background:#fff;border:1px solid var(--booking-line);border-radius:8px;box-shadow:0 5px 16px #302c401a}
+#booking-detail-modal #booking-detail-menu button{width:100%;height:auto;min-height:44px;text-align:left;font:14px system-ui;padding:10px}
+#booking-detail-modal #booking-detail-menu .is-danger{color:var(--booking-danger)}
+#booking-detail-modal #booking-detail-content{padding:16px;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1}
+#booking-detail-modal .booking-detail-customer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#booking-detail-modal .booking-detail-customer>div{min-width:0}
+#booking-detail-modal .booking-detail-name{font-size:22px;font-weight:600;line-height:1.3;margin:0 0 4px;overflow-wrap:anywhere}
+#booking-detail-modal .booking-detail-meta{font-size:13px;line-height:1.4;margin:0;color:var(--booking-muted)}
+#booking-detail-modal .booking-detail-status{font-size:12px;line-height:1.4;border-radius:20px;padding:3px 8px;background:#edf0f8;color:#454564;flex-shrink:0;max-width:40%;overflow-wrap:anywhere}
+#booking-detail-modal .booking-detail-status[data-status=Booking],#booking-detail-modal .booking-detail-status[data-status=Completed],#booking-detail-modal .booking-detail-status[data-status=Complete]{background:#e0f4e8;color:#1b6a46}
+#booking-detail-modal .booking-detail-sync{font-size:12px;line-height:1.4;color:var(--booking-muted);margin:6px 0 12px}
+#booking-detail-modal .booking-detail-payment{background:var(--booking-bg);padding:12px;border-radius:12px;margin:0 0 12px}
+#booking-detail-modal .booking-detail-caption{font-size:12px;line-height:1.4;margin:0 0 6px;color:var(--booking-muted)}
+#booking-detail-modal .booking-detail-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#booking-detail-modal .booking-detail-figures>div{min-width:0}
+#booking-detail-modal .booking-detail-figures span{display:block;font-size:12px;color:var(--booking-muted);margin-bottom:4px}
+#booking-detail-modal .booking-detail-figures strong{display:block;font-size:22px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#booking-detail-modal .is-paid{color:var(--booking-success)}
+#booking-detail-modal .is-due{color:var(--booking-danger)}
+#booking-detail-modal .booking-detail-progress{display:block;width:100%;height:6px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:#e0dfe6;margin:8px 0}
+#booking-detail-modal .booking-detail-progress::-webkit-progress-bar{background:#e0dfe6}
+#booking-detail-modal .booking-detail-progress::-webkit-progress-value{background:var(--booking-success);border-radius:5px}
+#booking-detail-modal .booking-detail-progress::-moz-progress-bar{background:var(--booking-success)}
+#booking-detail-modal .booking-detail-payment .booking-detail-caption:last-child{margin-bottom:0}
+#booking-detail-modal .booking-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+#booking-detail-modal .booking-detail-action{min-height:48px;border:1px solid var(--booking-line);background:#fff;border-radius:8px;padding:8px 10px;color:var(--booking-primary);font:500 14px system-ui;cursor:pointer}
+#booking-detail-modal .booking-detail-section{border:0;padding:0;margin:0 0 16px}
+#booking-detail-modal .booking-detail-section h3{font-size:15px;font-weight:600;margin:0 0 8px}
+#booking-detail-modal .booking-detail-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px;line-height:1.5}
+#booking-detail-modal .booking-detail-row span{color:var(--booking-muted);flex-shrink:0;max-width:48%}
+#booking-detail-modal .booking-detail-row strong{font-weight:500;text-align:right;overflow-wrap:anywhere;min-width:0}
+#booking-detail-modal .booking-detail-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0;padding:12px 0;border-top:1px solid var(--booking-line);border-bottom:1px solid var(--booking-line)}
+#booking-detail-modal .booking-detail-dates span,#booking-detail-modal .booking-detail-dates small{display:block;font-size:12px;color:var(--booking-muted)}
+#booking-detail-modal .booking-detail-dates strong{display:block;font-size:14px;font-weight:500;margin:2px 0}
+#booking-detail-modal .booking-detail-note{font-size:14px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#booking-detail-modal .booking-detail-disclosure{border-top:1px solid var(--booking-line);padding:0}
+#booking-detail-modal .booking-detail-disclosure>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-size:14px;font-weight:500;cursor:pointer;list-style:none}
+#booking-detail-modal .booking-detail-disclosure>summary::-webkit-details-marker{display:none}
+#booking-detail-modal .booking-detail-disclosure>summary:after{content:'⌄';font-size:18px}
+#booking-detail-modal .booking-detail-disclosure[open]>summary:after{content:'⌃'}
+#booking-detail-modal .booking-detail-footer{padding:10px 16px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--booking-line);flex-shrink:0}
+#booking-detail-modal #booking-detail-pay{width:100%;min-height:46px;background:var(--booking-primary);color:#fff;font:600 14px system-ui;border:0;border-radius:8px;cursor:pointer}
+@media(min-width:1000px){#add-booking{--booking-footer-inset:16px}}
+@media(max-width:650px){
+ #add-booking{width:calc(100% + 36px);max-width:none;margin:-20px -18px 0;border:0;border-radius:0;padding:0 16px}
+ #add-booking .booking-page-head .section-title{font-size:20px}
+ #add-booking .booking-form-actions{margin:0;padding:10px;gap:8px}
+ #add-booking .booking-form-actions #booking-cancel-btn{order:3;width:100%;min-height:44px}
+ #add-booking .booking-sticky-total strong{font-size:22px}
+ #add-booking #service-checklist .service-card{grid-template-columns:28px minmax(0,1fr) 108px}
+ #add-booking .booking-other-grid{display:block}
+ #booking-detail-modal{padding:0}
+ #booking-detail-modal .booking-detail-panel{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top)}
+ #booking-detail-modal .booking-detail-header{padding:4px 12px}
+ #booking-detail-modal .booking-detail-figures strong{font-size:20px}
+}
 
 </style>
 </body></html>
