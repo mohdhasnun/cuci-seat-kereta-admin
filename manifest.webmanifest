@@ -1,0 +1,39 @@
+{
+  "id": "/cuci-seat-kereta-admin/",
+  "name": "CSK Admin — Cuci Seat Kereta",
+  "short_name": "CSK Admin",
+  "description": "Urus pelanggan, tempahan, jadual kerja dan bayaran Cuci Seat Kereta.",
+  "lang": "ms-MY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F6F9",
+  "theme_color": "#302C40",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icons/csk-admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/csk-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/csk-admin-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/csk-admin-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -4,6 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cuci Seat Kereta - Admin</title>
+  <!-- PWA resources are relative to this GitHub Pages project, never the origin root. -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon">
+  <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
+  <meta name="theme-color" content="#302C40">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CSK Admin">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
   <style>/* cyrillic-ext */
@@ -7341,6 +7351,19 @@ function renderPhase1Metrics() {
 }
 
 </style>
+
+  <script id="csk-pwa-registration">
+    // This registration never reads or changes application records or browser storage.
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      window.addEventListener('load', () => {
+        const appRoot = new URL('./', document.baseURI);
+        navigator.serviceWorker.register(new URL('sw.js', appRoot).href, {
+          scope: appRoot.href,
+          updateViaCache: 'none'
+        }).catch(error => console.warn('CSK PWA service worker registration failed:', error));
+      });
+    }
+  </script>
 </body></html>
 
 
