@@ -3,11 +3,12 @@
 // Only public static assets from this Pages project are cached. Firebase SDK,
 // authentication, Firestore, payment requests and all non-GET traffic pass through.
 // No localStorage/IndexedDB access, queue processing, or cache deletion is performed.
-const CACHE = 'csk-admin-pwa-static-v1';
+const CACHE = 'csk-admin-pwa-static-v3';
 const ROOT = new URL('./', self.location.href);
 const SHELL = ROOT.href;
 const ASSETS = [
-  './', './manifest.webmanifest', './favicon.ico',
+  './', './manifest.webmanifest', './favicon.ico', './vendor/lucide.min.js',
+  './vendor/pdf-lib.min.js', './vendor/csk-document-pdf.js',
   './icons/csk-admin-192.png', './icons/csk-admin-512.png',
   './icons/csk-admin-maskable-192.png', './icons/csk-admin-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'
