@@ -2629,7 +2629,7 @@ function ensureMasterServices() {
     state.settings.masterServices = SERVICE_BENCHMARKS.map(s=>({...s}));
     userServices.forEach((name,i)=>{if(!state.settings.masterServices.some(s=>s.name===name)) state.settings.masterServices.push({id:'legacy-service-'+i,name,vehicleCategory:'Any',defaultPrice:null,activeMinutes:null,materialCost:null,occupancy:'Not established',capacityType:'Standard'});});
   }
-  for (const [id,name] of [['service-baby-car-seat','Baby Car Seat'],['service-stroller','Stroller']]) {
+  for (const [id,name] of [['service-baby-car-seat','Baby Car Seat'],['service-stroller','Stroller'],['service-car-wash','Car Wash']]) {
     if (!state.settings.masterServices.some(service=>service.name===name || service.name===serviceCatalogueName(name) || service.id===id)) state.settings.masterServices.push({id,name,vehicleCategory:'Any',defaultPrice:null,activeMinutes:null,materialCost:null,occupancy:'Not established',capacityType:'Standard'});
   }
   state.settings.masterServices.forEach(item=>{
@@ -4025,7 +4025,7 @@ function renderPhase1Metrics() {
       const box=document.getElementById('customer-detail-content'); box.replaceChildren();
       box.append(homeNode('h2','booking-detail-name',group.latest.name || 'Customer'),homeNode('p','booking-detail-meta',(group.contact?.phone || 'Telefon belum direkod')+' · '+group.jobs.length+' booking'));
       const historyList=homeNode('div','customer-detail-history');
-      group.jobs.forEach(job=>{const button=homeNode('button','',String(formatBookingDate(job.date) || 'Tarikh belum ditetapkan')+' · '+(job.car || 'Kereta')+(job.plate ? ' · '+job.plate : '')+' · '+bookingStatusLabel(job));button.type='button';button.onclick=()=>{closeCustomerDetails(true);openBookingDetails(job.id);};historyList.appendChild(button);});
+      group.jobs.forEach(job=>{const button=homeNode('button','',String(formatBookingDate(job.date) || 'Tarikh belum ditetapkan')+' · '+(job.car || 'Kereta')+(job.plate ? ' · '+job.plate : '')+' · '+bookingStatusLabel(job));button.type='button';button.onclick=()=>{closeCustomerDetails(true);openBookingDetails(job.id);};const amount=bookingPaymentBreakdown(job),figures=homeNode('span','customer-history-payment');for(const [label,value,tone] of [['Servis',amount.total,'is-total'],['Diterima',amount.paid,amount.paid>0?'is-received':'is-zero'],['Baki',amount.outstanding,amount.outstanding>0?'is-outstanding':'is-settled']]){const item=homeNode('span','');item.append(homeNode('small','',label),homeNode('strong',tone,'RM'+value.toFixed(2)));figures.append(item);}button.append(figures);historyList.appendChild(button);});
       box.append(homeNode('h3','','Sejarah booking'),historyList);
       const whatsapp=document.getElementById('customer-detail-whatsapp');whatsapp.disabled=!group.contact;whatsapp.onclick=()=>openBookingQuickReply(group.contact.id);
       if(document.getElementById('customer-detail-modal').hidden){history.pushState({cskPage:'customers',cskModal:'customer-detail'},'',location.href);customerDetailHistoryActive=true;}
@@ -4624,7 +4624,7 @@ function renderPhase1Metrics() {
       updateSync();bookingDetailSyncObserver?.disconnect();bookingDetailSyncObserver=new MutationObserver(updateSync);bookingDetailSyncObserver.observe(document.querySelector('.sync-control'),{subtree:true,childList:true,characterData:true,attributes:true});
       const money=bookingPaymentBreakdown(booking),summary=add('section','booking-detail-payment','');summary.setAttribute('aria-label','Ringkasan bayaran');
       add('p','booking-detail-caption','Ringkasan bayaran',summary);const figures=add('div','booking-detail-figures','',summary);
-      for(const [label,value,tone] of [['Harga servis',money.total,''],['Diterima',money.paid,'is-paid'],['Baki',money.outstanding,money.outstanding>0?'is-due':'is-paid']]){const item=add('div','','',figures);add('span','',label,item);add('strong',tone,'RM'+value.toFixed(2),item);}
+      for(const [label,value,tone] of [['Harga servis',money.total,'is-total'],['Diterima',money.paid,money.paid>0?'is-paid':'is-zero'],['Baki',money.outstanding,money.outstanding>0?'is-due':'is-paid']]){const item=add('div','','',figures);add('span','',label,item);add('strong',tone,'RM'+value.toFixed(2),item);}
       const percent=money.total>0?Math.min(100,Math.max(0,money.paid/money.total*100)):0;
       const progress=add('progress','booking-detail-progress','',summary);progress.max=100;progress.value=percent;progress.setAttribute('aria-label','Peratus bayaran diterima');
       add('p','booking-detail-caption',Math.round(percent)+'% bayaran diterima',summary);
@@ -4813,7 +4813,7 @@ function renderPhase1Metrics() {
         card.append(facts);
         const amount=bookingPaymentBreakdown(job),money=homeNode('div','job-card-payment');
         const paymentProgress=homeNode('progress','job-card-payment-progress');paymentProgress.max=100;paymentProgress.value=amount.total>0?Math.min(100,Math.max(0,amount.paid/amount.total*100)):0;paymentProgress.setAttribute('aria-label','Peratus bayaran diterima');card.append(paymentProgress);
-        [['Harga servis',amount.total],['Diterima',amount.paid],['Baki',amount.outstanding]].forEach(([label,value])=>{const box=homeNode('span','');box.append(homeNode('small','',label),homeNode('strong','','RM'+Number(value).toFixed(2)));money.append(box);});
+        [['Harga servis',amount.total,'is-total'],['Diterima',amount.paid,amount.paid>0?'is-received':'is-zero'],['Baki',amount.outstanding,amount.outstanding>0?'is-outstanding':'is-settled']].forEach(([label,value,tone])=>{const box=homeNode('span','');box.append(homeNode('small','',label),homeNode('strong',tone,'RM'+Number(value).toFixed(2)));money.append(box);});
         card.append(money);
         const actions=homeNode('div','job-card-actions');
         const primary=bookingCardPrimary(job);const primaryButton=homeNode('button','primary',primary[0]);primaryButton.type='button';primaryButton.onclick=primary[1];
@@ -6816,6 +6816,7 @@ function renderPhase1Metrics() {
       const outstandingTotal = state.bookings.filter(b => !['Cancelled','Enquiry'].includes(b.status)).reduce((s,b)=>s+outstandingFor(b),0);
       const outstandingEl = document.getElementById('fin-outstanding');
       if (outstandingEl) outstandingEl.textContent = 'RM' + outstandingTotal.toLocaleString();
+      if (outstandingEl) outstandingEl.className = 'kpi-value ' + (outstandingTotal>0?'is-outstanding':'is-settled');
       const odEl = document.getElementById('fin-ownerdraw');
       if (odEl) odEl.textContent = 'RM' + ownerDraw.toLocaleString();
 
@@ -6942,7 +6943,7 @@ function renderPhase1Metrics() {
           '</div>' +
           '<div style="text-align:right;flex-shrink:0;display:flex;align-items:center;gap:8px;">' +
             '<div>' +
-              '<div class="finance-transaction-amount" style="color:' + (up ? '#16a34a' : '#dc2626') + ';">' + (up ? '+' : '−') + 'RM' + Math.abs(en.amount).toLocaleString() + '</div>' +
+              '<div class="finance-transaction-amount" style="color:' + (up ? '#21866d' : '#a16c12') + ';">' + (up ? '+' : '−') + 'RM' + Math.abs(en.amount).toLocaleString() + '</div>' +
               '<div style="font-size:10.5px;color:#64748b;">Baki: RM' + en.balance.toLocaleString() + '</div>' +
             '</div>' +
             (actions ? '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' + actions + '</div>' : '') +
@@ -7596,7 +7597,28 @@ function renderPhase1Metrics() {
     #booking-detail-modal .booking-detail-name { color:#172438; }
     #booking-detail-modal .booking-detail-payment { border:1px solid #e1e5eb; background:#f5f6f9; }
     #booking-detail-modal .booking-detail-figures strong { font-size:21px; }
-    #booking-detail-modal .is-due { color:#a16c12; }
+    #booking-detail-modal .is-due { color:#c43d3d; }
+    #booking-detail-modal .is-zero { color:#64748b; }
+    #booking-detail-modal .is-total { color:#172438; }
+    #booking-detail-modal .booking-detail-progress { background:#e1e5eb; }
+    #booking-detail-modal .booking-detail-progress::-webkit-progress-bar { background:#e1e5eb; }
+    #booking-detail-modal .booking-detail-progress::-webkit-progress-value { background:#21866d; }
+    #booking-detail-modal .booking-detail-progress::-moz-progress-bar { background:#21866d; }
+    .job-card-payment strong.is-total,.customer-history-payment strong.is-total { color:#172438; }
+    .job-card-payment strong.is-received,.job-card-payment strong.is-settled,.customer-history-payment strong.is-received,.customer-history-payment strong.is-settled { color:#21866d; }
+    .job-card-payment strong.is-zero,.customer-history-payment strong.is-zero { color:#64748b; }
+    .job-card-payment strong.is-outstanding,.customer-history-payment strong.is-outstanding { color:#c43d3d; }
+    .job-card-payment strong,.customer-history-payment strong { font-weight:600; }
+    .job-card-payment-progress { background:#e1e5eb; }
+    .job-card-payment-progress::-webkit-progress-bar { background:#e1e5eb; }
+    .job-card-payment-progress::-webkit-progress-value { background:#21866d; }
+    .job-card-payment-progress::-moz-progress-bar { background:#21866d; }
+    .customer-history-payment { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
+    .customer-history-payment small,.customer-history-payment strong { display:block; font-size:12px; }
+    .customer-history-payment small { color:#64748b; margin-bottom:3px; }
+    #finance #fin-outstanding.is-outstanding { color:#c43d3d; }
+    #finance #fin-outstanding.is-settled { color:#21866d; }
+    #finance #fin-outstanding { font-weight:600; }
     #booking-detail-modal .booking-detail-actions .booking-detail-action:first-child { color:#168a50; border-color:#b7decb; }
     #booking-detail-modal .booking-detail-footer { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr); gap:8px; position:sticky; bottom:0; z-index:5; background:#fff; }
     #booking-detail-modal .booking-detail-document { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; align-items:center; padding:11px 0; border-top:1px solid #e1e5eb; }
