@@ -1394,6 +1394,10 @@
           <section class="home-block"><div class="home-block-heading"><h4>Tempahan 5 hari akan datang</h4><span>Hari ini + 4 hari</span></div><div id="home-upcoming" class="home-upcoming"></div></section>
           <section class="home-block"><div class="home-block-heading"><h4>Kerja aktif</h4><span id="home-progress-count"></span></div><div id="home-progress-list" class="home-work-list"></div></section>
         </div>
+        <div class="dashboard-mobile-actions" aria-label="Tindakan Dashboard">
+          <button type="button" onclick="newBooking()"><i data-lucide="plus" aria-hidden="true"></i><span>Booking baru</span></button>
+          <button type="button" onclick="openQuickJob()"><i data-lucide="zap" aria-hidden="true"></i><span>Quick Job</span></button>
+        </div>
         <details class="workspace-tools"><summary>Workspace &amp; data management</summary>
         <div style="display:flex;gap:8px;margin-bottom:12px;"><button class="btn btn-edit" onclick="manageServices()">Manage Services</button><button class="btn btn-edit" onclick="editBusinessSettings()">Business Settings</button><button class="btn btn-secondary" onclick="resetAppData()">Reset Local Data</button></div>
 
@@ -7471,6 +7475,7 @@ function renderPhase1Metrics() {
     .home-shortcut svg { width:19px; height:19px; }
     .home-shortcut strong { font-size:14px; }
     .home-shortcut small { display:none; }
+    #dashboard .dashboard-mobile-actions { display:none; }
     .home-block { margin-top:18px; }
     .home-block-heading { margin-bottom:9px; }
     .home-block-heading h4 { color:#172438; font-size:15px; }
@@ -7710,6 +7715,12 @@ function renderPhase1Metrics() {
     }
     @media(max-width:600px) {
       .brand-logo { width:38px; height:38px; }
+      #dashboard.active #owner-home .home-shortcuts { display:none; }
+      #dashboard.active > .dashboard-mobile-actions { position:fixed; left:0; right:0; bottom:calc(80px + env(safe-area-inset-bottom)); z-index:98; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:8px 12px; background:#fff; border-top:1px solid #e1e5eb; box-shadow:0 -3px 12px #1724380a; }
+      #dashboard .dashboard-mobile-actions button { display:flex; align-items:center; justify-content:center; gap:7px; min-width:0; min-height:48px; padding:8px; border:1px solid #172438; border-radius:9px; background:#172438; color:#fff; font:600 13px Inter,system-ui,sans-serif; cursor:pointer; }
+      #dashboard .dashboard-mobile-actions button:last-child { background:#fff; color:#172438; border-color:#c8cfd9; }
+      #dashboard .dashboard-mobile-actions svg { width:18px; height:18px; flex:none; }
+      #dashboard.active > #owner-home { padding-bottom:94px; }
       .brand-text h1 { font-size:15px; }
       .top-actions { gap:3px; }
       #header-sync { padding:5px 7px; font-size:11px; }
