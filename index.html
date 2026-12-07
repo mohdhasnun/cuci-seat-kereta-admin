@@ -3282,6 +3282,11 @@ function renderPhase1Metrics() {
         resetEditMode();
       }
       if (current) cskPageScroll.set(current, { x: scrollX, y: scrollY });
+      if (page === 'calendar' && current !== 'calendar') {
+        calMonth = new Date();
+        selectedCalendarDate = ymd(calMonth);
+        calendarView = 'month';
+      }
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       document.getElementById(page)?.classList.add('active');
@@ -6342,7 +6347,7 @@ function renderPhase1Metrics() {
       '</div>';
     }
 
-    let calendarView = window.matchMedia('(max-width: 600px)').matches ? 'five' : 'month';
+    let calendarView = 'month';
     let selectedCalendarDate = ymd(new Date());
 
     function navigateCalendar(direction) {
