@@ -2574,6 +2574,19 @@
       return formatDMY(d).replace(/\//g, '-');
     }
 
+    function formatWhatsAppDate(value, language = 'ms') {
+      if (!value) return '';
+      const dateOnly = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const date = dateOnly
+        ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
+        : new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      const parts = Object.fromEntries(new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'ms-MY', {
+        timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'
+      }).formatToParts(date).map(part => [part.type, part.value]));
+      return parts.weekday + ', ' + parts.day + '/' + parts.month + '/' + parts.year;
+    }
+
     // Nama hari dalam BM
     const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
     function dayName(d) {
@@ -4120,14 +4133,14 @@ function renderPhase1Metrics() {
     function remindTomorrowBooking(id) {
       const booking = state.bookings.find(b => String(b.id) === String(id));
       if (!booking || booking.status !== 'Booking') return;
-      const message = 'Hai ' + (booking.name || '') + ', ini peringatan tempahan cuci kereta anda esok, ' + dayName(booking.date) + ' ' + formatDMY(booking.date) + (booking.time ? ' jam ' + booking.time : '') + '.\nKereta: ' + (booking.car || '-') + (booking.plate ? ' (' + booking.plate + ')' : '') + '.\nServis: ' + (booking.service || '-') + '.\nSila balas mesej ini jika perlu ubah masa. Terima kasih!';
+      const message = 'Hai ' + (booking.name || '') + ', ini peringatan tempahan cuci kereta anda esok, ' + formatWhatsAppDate(booking.date) + (booking.time ? ' jam ' + booking.time : '') + '.\nKereta: ' + (booking.car || '-') + (booking.plate ? ' (' + booking.plate + ')' : '') + '.\nServis: ' + (booking.service || '-') + '.\nSila balas mesej ini jika perlu ubah masa. Terima kasih!';
       openCustomerWhatsApp(booking.phone, message);
     }
 
     function checkLateBooking(id) {
       const booking = state.bookings.find(b => String(b.id) === String(id));
       if (!booking || booking.status !== 'Booking') return;
-      const when = dayName(booking.date) + ', ' + formatDMY(booking.date) + (booking.time ? ' jam ' + booking.time : ' (masa belum ditetapkan)');
+      const when = formatWhatsAppDate(booking.date) + (booking.time ? ' jam ' + booking.time : ' (masa belum ditetapkan)');
       const message = 'Hai ' + (booking.name || '') + ', kami ingin semak tempahan cuci kereta anda yang dijadualkan pada ' + when + '.\nAdakah anda masih dalam perjalanan, atau perlu ubah masa? Sila maklumkan kepada kami supaya kami boleh susun jadual dengan baik. Terima kasih!';
       openCustomerWhatsApp(booking.phone, message);
     }
@@ -5026,7 +5039,7 @@ function renderPhase1Metrics() {
         '🚗 Vehicle   : ' + booking.car + '\n' +
         '🔢 No. Plat  : ' + (booking.plate || '-') + '\n' +
         '💺 Servis    :\n' + serviceListText(booking, false, true) + '\n' +
-        '📅 Tarikh    : ' + formatDMY(booking.date) + '\n' +
+        '📅 Tarikh    : ' + formatWhatsAppDate(booking.date) + '\n' +
         '🕐 Masa      : ' + (booking.time || '-') + '\n' +
         '💳 Harga     : RM' + price + '\n' +
         (booking.notes ? '📝 Nota      : ' + booking.notes + '\n' : '') +
@@ -5270,7 +5283,7 @@ function renderPhase1Metrics() {
         '🔢 No. Plat  : ' + (booking.plate || '-') + '\n' +
         '📱 Phone     : ' + (booking.phone || '-') + '\n' +
         '💺 Servis    :\n' + serviceListText(booking, false, true) + '\n' +
-        '📅 Tarikh    : ' + formatDMY(booking.date) + '\n' +
+        '📅 Tarikh    : ' + formatWhatsAppDate(booking.date) + '\n' +
         '🕐 Masa      : ' + (booking.time || '-') + '\n' +
         '💳 Harga     : RM' + price + '\n' +
         (booking.notes ? '📝 Nota      : ' + booking.notes + '\n' : '') +
