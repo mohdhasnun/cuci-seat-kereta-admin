@@ -26,9 +26,9 @@ export function createDraftApi(auth,base){
  };
 }
 export function createDraftManager({api,getContent,onOpen,onChange,uid=()=>null,uuid=()=>crypto.randomUUID(),debounce=900}){
- let id=uuid(),version=0,baseline='',dirty=false,saving=false,error='',conflict=false,timer,epoch=0,pending=null,list=[],loading=false,listError='',listEpoch=0;
+ let id=uuid(),version=0,baseline='',dirty=false,saving=false,error='',conflict=false,timer,epoch=0,pending=null,list=[],loading=false,listError='',listEpoch=0,lastSavedAt=null,saveSequence=0;
  const signal=()=>onChange?.();
- const state=()=>({id,version,dirty,saving,error,conflict,list,loading,listError,status:saving?'Saving':dirty?'Unsaved':version?'Saved':'Unsaved'});
+ const state=()=>({id,version,dirty,saving,error,conflict,list,loading,listError,lastSavedAt,saveSequence,status:saving?'Saving':error?'Failed':dirty?'Unsaved':version?'Saved':'Unsaved'});
  function change(){dirty=true;error='';clearTimeout(timer);if(!conflict)timer=setTimeout(()=>save(),debounce);signal();}
  async function save(){
   clearTimeout(timer);if(saving||conflict||!dirty&&version)return false;
@@ -40,13 +40,13 @@ export function createDraftManager({api,getContent,onOpen,onChange,uid=()=>null,
   try{
    const {draft}=await api('PUT',id,{version:pending.version,mutationId:pending.mutationId,content});
    if(run!==epoch||uid()!==owner)return false;
-   version=draft.version;baseline=encoded;pending=null;listEpoch++;loading=false;list=[draft,...list.filter(d=>d.id!==id)];dirty=JSON.stringify(getContent())!==baseline;
+   version=draft.version;lastSavedAt=draft.updatedAt;saveSequence++;baseline=encoded;pending=null;listEpoch++;loading=false;list=[draft,...list.filter(d=>d.id!==id)];dirty=JSON.stringify(getContent())!==baseline;
    return true;
   }catch(e){if(run===epoch){error=e.message;conflict=e.status===409;}return false;}
   finally{if(run===epoch){saving=false;signal();if(dirty&&!error&&!conflict){clearTimeout(timer);timer=setTimeout(()=>save(),debounce);}}}
  }
  async function refresh(){const run=epoch,request=++listEpoch,owner=uid();if(!owner)return;loading=true;listError='';signal();try{const rows=[];let cursor='';do{const data=await api('GET','',undefined,cursor?'?cursor='+encodeURIComponent(cursor):'');rows.push(...data.drafts);if(data.nextCursor===cursor)throw Error('Draft pagination unavailable.');cursor=data.nextCursor||'';}while(cursor);if(run===epoch&&request===listEpoch&&owner===uid())list=rows;}catch(e){if(run===epoch&&request===listEpoch)listError=e.message;}finally{if(run===epoch&&request===listEpoch){loading=false;signal();}}}
- function open(draft){clearTimeout(timer);epoch++;listEpoch++;loading=false;pending=null;id=draft?.id||uuid();version=draft?.version||0;dirty=false;saving=false;error='';conflict=false;onOpen(draft?.content||{caption:'',overrides:{},platforms:[...draftPlatforms],plannedAt:null});baseline=JSON.stringify(getContent());signal();}
+ function open(draft){clearTimeout(timer);epoch++;listEpoch++;loading=false;pending=null;id=draft?.id||uuid();version=draft?.version||0;lastSavedAt=draft?.updatedAt||null;dirty=false;saving=false;error='';conflict=false;onOpen(draft?.content||{caption:'',overrides:{},platforms:[...draftPlatforms],plannedAt:null});baseline=JSON.stringify(getContent());signal();}
  async function reload(){if(!version)return;const run=epoch,current=id,owner=uid();try{const {draft}=await api('GET',id);if(run===epoch&&current===id&&owner===uid())open(draft);}catch(e){if(run===epoch){error=e.message;signal();}}}
  async function duplicate(draft){open();onOpen({...draft.content,overrides:{...draft.content.overrides},platforms:[...draft.content.platforms]});change();return save();}
  async function copyCurrent(){const content=getContent();open();onOpen(content);change();return save();}
