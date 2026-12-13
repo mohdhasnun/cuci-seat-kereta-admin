@@ -26,9 +26,9 @@ export function createDraftApi(auth,base){
  };
 }
 export function createDraftManager({api,getContent,onOpen,onChange,uid=()=>null,uuid=()=>crypto.randomUUID(),debounce=900}){
- let id=uuid(),version=0,baseline='',dirty=false,saving=false,error='',conflict=false,timer,epoch=0,pending=null,list=[],loading=false,listError='',listEpoch=0,lastSavedAt=null,saveSequence=0;
+ let id=uuid(),version=0,baseline='',dirty=false,saving=false,error='',conflict=false,timer,epoch=0,pending=null,list=[],loading=false,listError='',listEpoch=0,lastSavedAt=null,saveSequence=0,loaded=false,listAt=0;
  const signal=()=>onChange?.();
- const state=()=>({id,version,dirty,saving,error,conflict,list,loading,listError,lastSavedAt,saveSequence,status:saving?'Saving':error?'Failed':dirty?'Unsaved':version?'Saved':'Unsaved'});
+ const state=()=>({id,version,dirty,saving,error,conflict,list,loading,listError,loaded,listAt,lastSavedAt,saveSequence,status:saving?'Saving':error?'Failed':dirty?'Unsaved':version?'Saved':'Unsaved'});
  function change(){dirty=true;error='';clearTimeout(timer);if(!conflict)timer=setTimeout(()=>save(),debounce);signal();}
  async function save(){
   clearTimeout(timer);if(saving||conflict||!dirty&&version)return false;
@@ -45,12 +45,12 @@ export function createDraftManager({api,getContent,onOpen,onChange,uid=()=>null,
   }catch(e){if(run===epoch){error=e.message;conflict=e.status===409;}return false;}
   finally{if(run===epoch){saving=false;signal();if(dirty&&!error&&!conflict){clearTimeout(timer);timer=setTimeout(()=>save(),debounce);}}}
  }
- async function refresh(){const run=epoch,request=++listEpoch,owner=uid();if(!owner)return;loading=true;listError='';signal();try{const rows=[];let cursor='';do{const data=await api('GET','',undefined,cursor?'?cursor='+encodeURIComponent(cursor):'');rows.push(...data.drafts);if(data.nextCursor===cursor)throw Error('Draft pagination unavailable.');cursor=data.nextCursor||'';}while(cursor);if(run===epoch&&request===listEpoch&&owner===uid())list=rows;}catch(e){if(run===epoch&&request===listEpoch)listError=e.message;}finally{if(run===epoch&&request===listEpoch){loading=false;signal();}}}
+ async function refresh(force=false){if(loading||!force&&loaded&&Date.now()-listAt<120000)return;const run=epoch,request=++listEpoch,owner=uid();if(!owner)return;loading=true;listError='';signal();try{const rows=[];let cursor='';do{const data=await api('GET','',undefined,cursor?'?cursor='+encodeURIComponent(cursor):'');rows.push(...data.drafts);if(data.nextCursor===cursor)throw Error('Draft pagination unavailable.');cursor=data.nextCursor||'';}while(cursor);if(run===epoch&&request===listEpoch&&owner===uid()){list=rows;loaded=true;listAt=Date.now();}}catch(e){if(run===epoch&&request===listEpoch)listError=e.message;}finally{if(run===epoch&&request===listEpoch){loading=false;signal();}}}
  function open(draft){clearTimeout(timer);epoch++;listEpoch++;loading=false;pending=null;id=draft?.id||uuid();version=draft?.version||0;lastSavedAt=draft?.updatedAt||null;dirty=false;saving=false;error='';conflict=false;onOpen(draft?.content||{caption:'',overrides:{},platforms:[...draftPlatforms],plannedAt:null});baseline=JSON.stringify(getContent());signal();}
  async function reload(){if(!version)return;const run=epoch,current=id,owner=uid();try{const {draft}=await api('GET',id);if(run===epoch&&current===id&&owner===uid())open(draft);}catch(e){if(run===epoch){error=e.message;signal();}}}
  async function duplicate(draft){open();onOpen({...draft.content,overrides:{...draft.content.overrides},platforms:[...draft.content.platforms]});change();return save();}
  async function copyCurrent(){const content=getContent();open();onOpen(content);change();return save();}
  async function remove(draft){const run=epoch,owner=uid();try{await api('DELETE',draft.id,{version:draft.version});if(run!==epoch||owner!==uid())return false;listEpoch++;loading=false;list=list.filter(d=>d.id!==draft.id);if(id===draft.id)open();signal();return true;}catch(e){if(run===epoch){error=e.message;listError=e.message;signal();}return false;}}
- function reset(){clearTimeout(timer);epoch++;listEpoch++;list=[];loading=false;listError='';open();}
+ function reset(){clearTimeout(timer);epoch++;listEpoch++;list=[];loaded=false;listAt=0;loading=false;listError='';open();}
  return {state,change,save,refresh,open,reload,duplicate,copyCurrent,remove,reset};
 }
