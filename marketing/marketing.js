@@ -12,9 +12,16 @@ const dayKey=value=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-dig
 const number=value=>typeof value==='number'&&Number.isFinite(value)?new Intl.NumberFormat('en-MY').format(value):'—';
 const title=s=>({page_media_view:'Content views',reach:'Accounts reached',views:'Views',likes:'Likes',replies:'Replies',reposts:'Reposts',quotes:'Quotes'}[s]||s);
 function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?escape(u.href):'';}catch{return '';}}
-export function mountMarketing({root,auth,apiBase}){
+let stylesheetReady;
+function ensureStyles(){
+ return stylesheetReady ||= new Promise((resolve,reject)=>{
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./marketing.css',import.meta.url).href;
+  css.onload=resolve;css.onerror=()=>{css.remove();stylesheetReady=null;reject(new Error('Marketing styles unavailable'));};document.head.append(css);
+ });
+}
+export async function mountMarketing({root,auth,apiBase}){
+ await ensureStyles();
  if(root.dataset.mounted)return;root.dataset.mounted='true';
- const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./marketing.css',import.meta.url).href;document.head.append(css);
  const api=createMarketingApi(auth,apiBase),cache=new Map();let view='dashboard',caption='',selected=new Set(['facebook','instagram','threads']),inbox='all',reviews=false,month=new Date(),queue=Promise.resolve(),generation=0,captionMode='shared',captions={facebook:'',instagram:'',threads:''},perInitialized=false,previewPlatform='facebook',calendarChoice=null,selectedDay=null;
  const compactScreen=window.matchMedia('(max-width:720px)');
  const shortLabels={dashboard:'Overview',calendar:'Calendar',create:'Create Post',media:'Media',analytics:'Analytics',comments:'Inbox',connections:'Connections'};

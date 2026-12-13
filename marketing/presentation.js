@@ -4,7 +4,7 @@ const marks={
  threads:'<path d="M19 8.1C18.2 4.4 15.8 2.5 12 2.5c-5.2 0-8 3.4-8 9.5s2.8 9.5 8 9.5c4.2 0 7.7-2.5 7.7-6.2 0-3.1-2.5-5.2-6.5-5.2-3.2 0-5 1.5-5 3.7 0 1.7 1.3 2.8 3.2 2.8 2.7 0 4.2-2.1 4.2-5.1 0-2.8-1.1-4.4-3.5-4.4-1.3 0-2.4.6-3 1.6"/>',
  google:'<path stroke="#4285f4" d="M20 12h-8m8 0c0 5-3.2 8-8 8a8 8 0 0 1-5.7-2.3"/><path stroke="#34a853" d="M6.3 17.7A8 8 0 0 1 4 12"/><path stroke="#fbbc05" d="M4 12a8 8 0 0 1 2.3-5.7"/><path stroke="#ea4335" d="M6.3 6.3A8 8 0 0 1 17.7 6.3"/>'
 };
-export function brandIcon(platform){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(marks[platform]||'')+'</svg>';}
+export function brandIcon(platform){return '<svg width="24" height="24" style="width:24px;height:24px;max-width:24px;max-height:24px;flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(marks[platform]||'')+'</svg>';}
 export const captionCount=text=>Array.from(text||'').length;
 export const preferredCalendarView=(width,choice)=>choice||(width<=720?'list':'month');
 export function connectionPresentation(entry,now=Date.now()){
