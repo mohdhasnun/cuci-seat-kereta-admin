@@ -3305,6 +3305,10 @@ function renderPhase1Metrics() {
     const cskPageScroll = new Map();
     function goToPage(page, options = {}) {
       const current = document.querySelector('.page.active')?.id;
+      if (current === 'marketing' && page !== 'marketing' && !window.dispatchEvent(new Event('csk:marketing-leave', { cancelable: true }))) {
+        if (options.fromHistory) history.pushState({ cskPage: current }, '', location.href);
+        return false;
+      }
       if (page !== 'add-booking' && document.getElementById('add-booking')?.classList.contains('active') && editingBookingId !== null && bookingEditSnapshot && bookingFormSnapshot() !== bookingEditSnapshot) {
         if (!confirm('Perubahan edit belum disimpan. Tinggalkan halaman?')) {
           if (options.fromHistory) history.pushState({ cskPage: current }, '', location.href);

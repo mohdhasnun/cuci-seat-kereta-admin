@@ -231,3 +231,21 @@
 @media(max-width:720px){#marketing .mh-composer{padding-bottom:86px}#marketing .mh-compose-actions{position:fixed;left:14px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));display:block;padding:8px 10px;box-shadow:0 2px 18px #15263e18}#marketing .mh-compose-actions>.mh-hint{display:block;text-align:center;margin-bottom:5px;font-size:9px}#marketing .mh-compose-actions .mh-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#marketing .mh-compose-actions .mh-btn{width:100%;min-height:40px;padding:8px 5px;font-size:11px}#marketing .mh-form textarea{scroll-margin-top:28px;scroll-margin-bottom:190px}}
 @media(min-width:721px) and (max-width:999px){#marketing .mh-compose-actions{bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(max-width:720px){#marketing .mh-composer{padding-bottom:0}#marketing .mh-compose-actions{position:relative;left:auto;right:auto;bottom:auto;box-shadow:none}}
+#marketing .mh-draft-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;margin:16px 0;align-items:end}
+#marketing .mh-draft-filters label{display:grid;gap:5px;font-size:12px;color:var(--mh-muted);min-width:0}
+#marketing .mh-draft-filters input,#marketing .mh-draft-filters select{min-width:0;width:100%;padding:9px;border:1px solid var(--mh-line);border-radius:8px;background:#fff;color:var(--mh-navy)}
+#marketing .mh-draft-alert{grid-column:1/-1}
+#marketing .mh-draft-library{margin-top:18px}
+#marketing .mh-draft-library .mh-post>div:last-child{min-width:0;overflow-wrap:anywhere}
+#marketing .mh-calendar-event.draft{border-left:3px solid #94a3b8}
+#marketing .mh-calendar-event.planned{border-left:3px solid #aa7926;background:#fbf5e9}
+#marketing .mh-calendar-event.published{border-left:3px solid #218448}
+#marketing #mh-save-detail{overflow-wrap:anywhere;min-width:0}
+@media(max-width:720px){
+ #marketing .mh-draft-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #marketing .mh-compose-actions{position:sticky;bottom:76px;z-index:3;flex-wrap:wrap;padding:10px;gap:8px;box-shadow:0 -2px 10px #15263e0c}
+ #marketing .mh-compose-actions>.mh-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #marketing .mh-compose-actions>.mh-hint{width:100%;font-size:11px}
+ #marketing .mh-schedule-row{flex-wrap:wrap}
+ #marketing .mh-schedule-row input{min-width:0;width:100%}
+}
