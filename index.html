@@ -1357,6 +1357,7 @@
     @media(max-width:650px){#add-booking .booking-page-head { align-items:center; } .booking-journey,.booking-steps { gap:4px; } .booking-journey button,.booking-steps button { font-size:12px; padding:7px 3px; } .booking-step-panel { padding:15px; } #service-checklist { grid-template-columns:1fr; } .booking-review { grid-template-columns:1fr; } .booking-form-actions { bottom:70px; margin-inline:-12px; padding:10px 12px; border-top:1px solid #e5e4ec; } .booking-form-actions button { flex:1; padding:8px; } #add-booking .form-row { display:block; } }
     @media print { .sidebar-heading,.sidebar-footer,.quick-add-fab,.quick-menu,.workspace-tools { display:none !important; } }
   </style>
+  <style id="marketing-navigation-style">@media(max-width:999px){.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}.bottom-nav .nav-item[data-page=marketing].active{background:#15263e;color:#f4cd83}</style>
   <!-- Main App -->
   <div class="app" id="app-main">
     <div class="header">
@@ -1888,6 +1889,7 @@
         </div>
         </details>
       </section>
+      <section id="marketing" class="page" aria-label="Marketing Hub"><div role="status">Open Marketing to load the module.</div></section>
     </div>
 
     <!-- Bottom Navigation -->
@@ -1910,6 +1912,7 @@
         <div class="nav-icon"><i data-lucide="wallet"></i></div>
         <div class="nav-label">Finance</div>
       </button>
+      <button class="nav-item" data-page="marketing" onclick="goToPage('marketing')"><div class="nav-icon"><i data-lucide="megaphone"></i></div><div class="nav-label">Marketing</div></button>
       <button class="nav-item desktop-only" title="Settings" onclick="openSettings()"><div class="nav-icon"><i data-lucide="settings-2"></i></div><div class="nav-label">Settings</div></button>
     </div>
     <button class="quick-add-fab" type="button" aria-label="Quick add" onclick="toggleQuickMenu()">+</button>
@@ -3288,6 +3291,17 @@ function renderPhase1Metrics() {
       const button = document.querySelector('.sidebar-toggle');
       button.title = button.getAttribute('aria-label') = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
     }
+    let marketingModulePromise;
+    function loadMarketingHub() {
+      const root = document.getElementById('marketing');
+      if (root.dataset.mounted) return;
+      root.textContent = 'Loading Marketing Hub…';
+      marketingModulePromise ||= import('./marketing/marketing.js');
+      marketingModulePromise.then(module => {
+        const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+        module.mountMarketing({ root, auth: firebase.auth(), apiBase: local ? location.origin + '/marketing-api' : 'https://csk-threads-monitor.mohdhasnun.workers.dev' });
+      }).catch(() => { root.textContent = 'Marketing module unavailable. Reopen this section to retry.'; marketingModulePromise = null; });
+    }
     const cskPageScroll = new Map();
     function goToPage(page, options = {}) {
       const current = document.querySelector('.page.active')?.id;
@@ -3308,10 +3322,11 @@ function renderPhase1Metrics() {
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       document.getElementById(page)?.classList.add('active');
       document.querySelector('.bottom-nav .nav-item[data-page="' + page + '"]')?.classList.add('active');
-      const titles = { dashboard:'Dashboard', customers:'Customers', calendar:'Calendar', bookings:'Bookings', finance:'Finance', settings:'Settings', 'add-booking':'Add Booking', receipt:'Dokumen Pelanggan', enquiries:'Enquiries' };
+      const titles = { dashboard:'Dashboard', customers:'Customers', calendar:'Calendar', bookings:'Bookings', finance:'Finance', settings:'Settings', 'add-booking':'Add Booking', receipt:'Dokumen Pelanggan', enquiries:'Enquiries', marketing:'Marketing Hub' };
       document.getElementById('header-page-title').textContent = titles[page] || page;
       if (!options.fromHistory && current !== page) history.pushState({ cskPage: page }, '', location.href);
       renderAll();
+      if (page === 'marketing') loadMarketingHub();
       const saved = options.restore ? cskPageScroll.get(page) : null;
       window.scrollTo(saved?.x || 0, saved?.y || 0);
       return true;
