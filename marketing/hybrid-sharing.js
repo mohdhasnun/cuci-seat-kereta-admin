@@ -1,0 +1,21 @@
+export function nativeShareCheck(context,api){if(!context.file)return {ok:false,reason:'Select an original photo or video.'};if(context.file.size<=0)return {ok:false,reason:'The selected file is empty or unavailable. Reselect the original.'};if(!/^(image|video)\//.test(context.file.type))return {ok:false,reason:'Photo/video type is unknown or unsupported by this picker. Reselect a supported original; it will not be converted.'};if(!context.readable)return {ok:false,reason:'File access check pending or unavailable. Reselect the original if needed.'};if(!context.consent)return {ok:false,reason:'Record marketing consent before sharing.'};try{if(!api.share||!api.canShare?.({files:[context.file],...(context.platform==='facebook'?{text:context.caption}:{})}))return {ok:false,reason:'This browser cannot share this media payload. Copy the caption and select the original in the native app.'};}catch{return {ok:false,reason:'Browser media compatibility could not be checked. Use the native app with the original.'};}return {ok:true,reason:'Browser supports this file payload. Native app compatibility and target selection must be checked in its preview.'};}
+export function handoffKey({platform,caption,selection}){return JSON.stringify([platform,caption,selection]);}
+export function createHandoff({api,activation=()=>api.userActivation?.isActive,onChange=()=>{}}){
+ let busy=false,copiedKey=null,pending=null,currentKey=null,state={message:'Choose a destination and original media.',needsGesture:false};
+ const set=v=>{state={...state,...v};onChange({...state,busy});};
+ async function share(context){const data={files:[context.file],...(context.platform==='facebook'?{text:context.caption}:{})};const operation=api.share(data);set({message:'Share sheet requested. Choose the CSK business account; publication is not confirmed.'});await operation;set({message:'Share request returned. Finish in the native app, then explicitly confirm publication here.',needsGesture:false});}
+ async function run(context,fresh=false){if(busy)return false;const key=handoffKey(context);const check=nativeShareCheck(context,api);if(!check.ok){set({message:check.reason,needsGesture:false});return false;}
+  busy=true;currentKey=key;set({needsGesture:false});try{
+   if(context.platform!=='facebook'&&!(fresh&&pending===key&&copiedKey===key)){
+    set({message:'Copying '+context.platform+' caption…'});await api.clipboard.writeText(context.caption);if(currentKey!==key){set({message:'Caption or destination changed while copying. Copy the current caption again.',needsGesture:false});return false;}copiedKey=key;pending=key;set({message:'Caption copied — paste it in '+context.platform+'.'});
+    if(activation()!==true){set({message:'Caption copied — tap Share now for a fresh gesture.',needsGesture:true});return false;}
+   }
+   await share(context);return true;
+  }catch(e){if(['NotReadableError','NotFoundError'].includes(e?.name)){set({message:'Original file access was lost. Reselect the original; your draft and confirmations remain.',needsGesture:false});return false;}set({message:e?.name==='AbortError'?'Share cancelled or no target selected. Publication remains unconfirmed.':copiedKey===key?'Caption copied, but sharing was blocked. Use Share now with a fresh tap or open the native app.':'Copy/share failed. Copy the visible caption manually; no publication was recorded.',needsGesture:copiedKey===key&&e?.name!=='AbortError'});return false;}
+  finally{busy=false;set({});}
+ }
+ function invalidate(context){currentKey=handoffKey(context);if(copiedKey&&copiedKey!==currentKey){copiedKey=null;pending=null;set({needsGesture:false,message:'Caption or destination changed. Copy again before sharing.'});}}
+ return {run,invalidate,state:()=>({...state,busy})};
+}
+export function matchingPostUrl(value){try{const u=new URL(value);u.hash='';for(const key of [...u.searchParams.keys()])if(key.startsWith('utm_'))u.searchParams.delete(key);return u.href.replace(/\/$/,'');}catch{return null;}}
+export function outstandingDrafts(drafts,publications){const done=new Set(publications.filter(p=>p.status==='published').map(p=>p.draftId+':'+p.platform));return drafts.filter(d=>d.content.platforms.some(p=>!done.has(d.id+':'+p)));}

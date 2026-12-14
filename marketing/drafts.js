@@ -1,3 +1,4 @@
+import {matchingPostUrl} from './hybrid-sharing.js';
 export const draftPlatforms=['facebook','instagram','threads'];
 // Conservative Facebook editorial cap; these are draft limits, not publication approval.
 export const draftLimits={facebook:5000,instagram:2200,threads:500};
@@ -11,10 +12,12 @@ export function plannedUtc(local){
  const d=new Date(local+':00+08:00');if(!Number.isFinite(+d)||plannedLocal(d.toISOString())!==local||Number(local.slice(0,4))<2000||Number(local.slice(0,4))>2100)throw Error('Enter a valid date between 2000 and 2100.');return d.toISOString();
 }
 export function plannedLocal(utc){return utc?new Date(Date.parse(utc)+8*3600000).toISOString().slice(0,16):'';}
-export function calendarRecords(published,drafts){
+export function calendarRecords(published,drafts,publications=[]){
  const seen=new Set(),records=[];
  for(const p of published){const key=p.platform+':'+p.id;if(!seen.has(key)){seen.add(key);records.push({...p,key,status:'published',at:p.publishedAt,platforms:[p.platform]});}}
- for(const d of drafts)records.push({key:'draft:'+d.id,id:d.id,status:d.content.plannedAt?'planned':'draft',at:d.content.plannedAt||d.updatedAt,text:d.content.caption||Object.values(d.content.overrides)[0]||'',platforms:d.content.platforms,draft:d});
+ const manual=publications.filter(p=>p.status==='published'),done=new Set(manual.map(p=>p.draftId+':'+p.platform)),known=new Set(published.map(p=>p.platform+':'+matchingPostUrl(p.url)).filter(k=>!k.endsWith(':null')));
+ for(const p of manual)if(!p.postUrl||!known.has(p.platform+':'+matchingPostUrl(p.postUrl)))records.push({key:'manual:'+p.draftId+':'+p.platform,id:p.draftId+':'+p.platform,draftId:p.draftId,platform:p.platform,platforms:[p.platform],status:'published',at:p.publishedAt,publishedAt:p.publishedAt,text:p.caption,url:p.postUrl,manual:true});
+ for(const original of drafts){const remaining=original.content.platforms.filter(p=>!done.has(original.id+':'+p));if(!remaining.length)continue;const d={...original,content:{...original.content,platforms:remaining}};records.push({key:'draft:'+d.id,id:d.id,status:d.content.plannedAt?'planned':'draft',at:d.content.plannedAt||d.updatedAt,text:d.content.caption||Object.values(d.content.overrides)[0]||'',platforms:d.content.platforms,draft:d});}
  return records.sort((a,b)=>(a.at||'').localeCompare(b.at||''));
 }
 export function createDraftApi(auth,base){

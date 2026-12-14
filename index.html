@@ -3299,7 +3299,7 @@ function renderPhase1Metrics() {
       marketingModulePromise ||= import('./marketing/marketing.js');
       marketingModulePromise.then(module => {
         const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-        return module.mountMarketing({ root, auth: firebase.auth(), apiBase: local ? location.origin + '/marketing-api' : 'https://csk-threads-monitor.mohdhasnun.workers.dev' });
+        return module.mountMarketing({ root, auth: firebase.auth(), hybridEnabled: true, apiBase: local ? location.origin + '/marketing-api' : 'https://csk-threads-monitor.mohdhasnun.workers.dev' });
       }).catch(() => { root.textContent = 'Marketing module unavailable. Reopen this section to retry.'; marketingModulePromise = null; });
     }
     const cskPageScroll = new Map();

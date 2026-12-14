@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": "2026-12-13.3",
+  "status": "experimental_uat_no_publishing",
+  "verifiedAt": "2026-12-13",
+  "documentationGraphVersion": "v27.0",
+  "runtimeApiUpgradeAuthorized": false,
+  "storage": {
+    "provider": "existing_worker_plus_proposed_free_kv",
+    "namespaceApproval": "approved_created",
+    "kvValueMaxBytes": 26214400,
+    "proposedImageMaxBytes": 8000000,
+    "proposedTotalMaxBytes": 524288000,
+    "rules": [
+      "These are application caps, not platform limits",
+      "Reserve capacity atomically in existing D1",
+      "Count all variants and pending uploads",
+      "No silent eviction of saved or referenced media"
+    ],
+    "universalVideoMaxBytes": null,
+    "temporaryStorageQuotaApproval": "pending",
+    "candidateChunkBytes": 1048576,
+    "note": "25 MiB is a KV value limit, not a universal file or platform limit. Multi-key staging is a candidate only; large-file streaming and expiry correctness remain untested."
+  },
+  "optimization": {
+    "clientSidePreferred": true,
+    "preserveOriginalFile": true,
+    "automaticCrop": false,
+    "automaticTrim": false,
+    "strategy": "contain_or_letterbox_no_crop",
+    "imageCandidate": {
+      "mime": "image/jpeg",
+      "colorSpace": "srgb",
+      "widthMax": 1440,
+      "targetMaxBytes": 4500000,
+      "qualityStart": 0.92,
+      "qualityFloorNeedsOwnerUat": true
+    },
+    "videoCandidate": {
+      "container": "mp4",
+      "videoCodec": "h264",
+      "audioCodec": "aac-lc",
+      "frameRate": 30,
+      "audioBitrate": 128000,
+      "audioSampleRate": 48000,
+      "audioChannels": 2,
+      "fastStart": true,
+      "requiresEndToEndAndPhysicalPhoneTests": true
+    },
+    "reuseKey": [
+      "source_fingerprint",
+      "policyVersion",
+      "dimensions",
+      "codec",
+      "quality",
+      "padding",
+      "owner_approved_edits"
+    ],
+    "perPlatformResultsIndependent": true,
+    "cleanup": "Revoke D1 authorization first; delete only unreferenced temporary variants; do not modify local originals"
+  },
+  "profiles": {
+    "facebook_page_photo": {
+      "source": "https://developers.facebook.com/docs/graph-api/reference/page/photos/",
+      "formats": [
+        "jpeg",
+        "bmp",
+        "png",
+        "gif",
+        "tiff"
+      ],
+      "maxBytes": 10000000,
+      "pngRecommendedMaxBytes": 1000000,
+      "jpegPreferredForSharedVariant": true
+    },
+    "facebook_page_reel": {
+      "source": "https://developers.facebook.com/docs/video-api/guides/reels-publishing/",
+      "recommendedContainer": "mp4",
+      "aspectRatio": [
+        9,
+        16
+      ],
+      "minimumDimensions": [
+        540,
+        960
+      ],
+      "recommendedDimensions": [
+        1080,
+        1920
+      ],
+      "fpsMin": 24,
+      "fpsMax": 60,
+      "durationMinSeconds": 3,
+      "durationMaxSeconds": 90,
+      "videoCodecs": [
+        "h264",
+        "h265",
+        "vp9",
+        "av1"
+      ],
+      "fixedFrameRate": true,
+      "chroma": "4:2:0",
+      "progressive": true,
+      "audioCodec": "aac-lc",
+      "audioSampleRate": 48000,
+      "audioChannels": 2,
+      "maxBytes": null,
+      "note": "Reels profile only; do not apply its duration/aspect rules to regular Page videos. Unstated size is not an unlimited claim."
+    },
+    "facebook_page_video": {
+      "source": "https://developers.facebook.com/docs/video-api/guides/publishing/",
+      "confirmedUploadMime": "video/mp4",
+      "resumableUpload": true,
+      "codecDimensionDurationLimits": "must_verify_against_the_selected_regular_video_endpoint_before_enabling",
+      "optimizationApproved": false
+    },
+    "instagram_feed_image": {
+      "source": "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media",
+      "formats": [
+        "jpeg"
+      ],
+      "maxBytes": 8000000,
+      "aspectMin": 0.8,
+      "aspectMax": 1.91,
+      "widthMin": 320,
+      "widthMax": 1440,
+      "colorSpace": "srgb"
+    },
+    "instagram_reel": {
+      "source": "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media",
+      "containers": [
+        "mov",
+        "mp4"
+      ],
+      "videoCodecs": [
+        "h264",
+        "hevc"
+      ],
+      "audioCodec": "aac",
+      "audioBitrate": 128000,
+      "audioSampleRateMax": 48000,
+      "audioChannels": [
+        1,
+        2
+      ],
+      "fpsMin": 23,
+      "fpsMax": 60,
+      "widthMax": 1920,
+      "aspectMin": 0.01,
+      "aspectMax": 10,
+      "recommendedAspect": [
+        9,
+        16
+      ],
+      "durationMinSeconds": 3,
+      "durationMaxSeconds": 900,
+      "maxBytes": 300000000,
+      "videoBitrateMax": 25000000,
+      "fastStart": true,
+      "editLists": false
+    },
+    "threads_image": {
+      "source": "https://developers.facebook.com/documentation/threads/posts",
+      "formats": [
+        "jpeg",
+        "png"
+      ],
+      "maxBytes": 8000000,
+      "aspectMax": 10,
+      "minimumWidth": 320,
+      "colorSpace": "srgb",
+      "largeImagePlatformDownscale": true
+    },
+    "threads_video": {
+      "source": "https://developers.facebook.com/documentation/threads/posts",
+      "containers": [
+        "mov",
+        "mp4"
+      ],
+      "videoCodecs": [
+        "h264",
+        "hevc"
+      ],
+      "audioCodec": "aac",
+      "audioSampleRateMax": 48000,
+      "audioChannels": [
+        1,
+        2
+      ],
+      "audioBitrate": 128000,
+      "fpsMin": 23,
+      "fpsMax": 60,
+      "widthMax": 1920,
+      "aspectMin": 0.01,
+      "aspectMax": 10,
+      "durationMinExclusive": 0,
+      "durationMaxSeconds": 300,
+      "maxBytes": 1000000000,
+      "videoBitrateMax": 100000000,
+      "fastStart": true,
+      "editLists": false
+    },
+    "google_business_profile_media": {
+      "source": "https://support.google.com/business/answer/6103862",
+      "availability": "pending_api_approval_6-7013000041683",
+      "photos": {
+        "formats": [
+          "jpeg",
+          "png"
+        ],
+        "minBytes": 10000,
+        "maxBytes": 5000000,
+        "minimumDimensions": [
+          250,
+          250
+        ],
+        "recommendedDimensions": [
+          720,
+          720
+        ]
+      },
+      "video": {
+        "durationMaxSeconds": 30,
+        "maxBytes": 75000000,
+        "resolutionMin": "720p"
+      },
+      "note": "Official Business Profile upload guidance, not proof that identical video publishing is supported by the Local Posts API; endpoint-specific capability remains gated. Do not crop business-photo evidence to force a square."
+    }
+  },
+  "transport": {
+    "selection": "one File selection; preserve original; route automatically by selected destinations",
+    "facebook": {
+      "directBytes": true,
+      "resumeOffsetDocumented": true,
+      "serverCredentialRelayRequired": true,
+      "source": "https://developers.facebook.com/docs/video-api/guides/publishing/"
+    },
+    "instagram": {
+      "directBytes": true,
+      "scope": "video containers",
+      "resumableNameDocumented": true,
+      "arbitraryChunkResumeNotEstablished": true,
+      "requiresAppLoginEligibilityVerification": true,
+      "serverCredentialRelayRequired": true,
+      "source": "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media"
+    },
+    "threads": {
+      "requiresHostedUrl": true,
+      "directBytesVerified": false,
+      "source": "https://developers.facebook.com/documentation/threads/posts"
+    },
+    "google": {
+      "locationMediaBytes": true,
+      "localPostsRequireUrl": true,
+      "approvalPending": true,
+      "source": "https://developers.google.com/my-business/content/upload-photos"
+    },
+    "worker": {
+      "freeRequestBodyMaxDocumentedBytes": 100000000,
+      "streamWithoutWholeFileBuffering": true,
+      "arbitraryUpstreamChunkingMustNotBeAssumed": true,
+      "source": "https://developers.cloudflare.com/workers/platform/limits/"
+    },
+    "temporaryRelay": {
+      "candidate": true,
+      "immutableKvChunks": true,
+      "manifestAndLeases": "existing D1",
+      "headRangeAndFullGetRequired": true,
+      "readinessBeforePublish": true,
+      "notYetValidated": [
+        "large full-body delivery",
+        "upstream range behavior",
+        "physical Android reliability",
+        "Free CPU headroom"
+      ],
+      "namespaceApproval": "pending"
+    }
+  }
+}
