@@ -701,7 +701,21 @@
 #receive-payment-modal button:last-child:not(:first-child){flex:2;background:#7864aa;border-color:#7864aa;color:white}
 #receive-payment-modal button:disabled{opacity:.55;cursor:wait}
 @media(max-width:420px){#receive-payment-modal{padding:16px 12px}#receive-payment-modal .booking-reply-panel{padding:22px 20px;max-height:calc(100dvh - 32px)}#receive-payment-modal h3{font-size:23px}}
-</style></head>
+</style><style>
+.booking-sort { display:flex; align-items:center; gap:8px; margin:10px 0; font-size:12px; font-weight:700 }
+.booking-sort select { width:auto; max-width:100%; min-height:40px; padding:7px; border:1px solid #d5dbe4; border-radius:8px; background:#fff; color:#172438 }
+.booking-new-badge { display:inline-block; margin-left:7px; padding:2px 6px; border-radius:5px; background:#f2eee5; color:#785921; font-size:9px; vertical-align:middle }
+.pending-deposit-row { padding:11px 0; border-bottom:1px solid #e4e7f0 }
+.pending-deposit-row:last-child { border-bottom:0 }
+.pending-deposit-row .home-action-badge { background:#fff4d5; color:#804b0a }
+.pending-deposit-amount { margin:5px 0; font-size:12px; font-weight:700 }
+.pending-deposit-row .job-card-actions button { min-height:42px; font-size:11px; padding:6px }
+#booking-saved-dialog { margin:auto; width:min(420px,calc(100% - 28px)); padding:20px; border:1px solid #d5dbe4; border-radius:12px; color:#172438 }
+#booking-saved-dialog::backdrop { background:#17243880 }
+#booking-saved-message { margin:8px 0 15px }
+#booking-saved-dialog button { min-height:44px }
+</style>
+</head>
 <body>
   <!-- PIN Modal -->
   <div id="pin-modal">
@@ -1391,6 +1405,10 @@
             <button type="button" class="home-shortcut" onclick="newBooking()"><i data-lucide="plus" aria-hidden="true"></i><strong>Booking baru</strong></button>
             <button type="button" class="home-shortcut" onclick="openQuickJob()"><i data-lucide="zap" aria-hidden="true"></i><strong>Quick Job</strong></button>
           </div>
+          <section class="home-block" id="home-pending-deposits" hidden>
+            <div class="home-block-heading"><h4>Pending Deposit</h4><span id="home-deposit-count"></span></div>
+            <div id="home-deposit-list" class="home-action-list"></div>
+          </section>
           <section class="home-block home-actions"><div class="home-block-heading"><h4>Perlu tindakan</h4><span id="home-action-count"></span></div><div id="home-action-list" class="home-action-list"></div></section>
           <section class="home-block"><div class="home-block-heading"><h4>Tempahan 5 hari akan datang</h4><span>Hari ini + 4 hari</span></div><div id="home-upcoming" class="home-upcoming"></div></section>
           <section class="home-block"><div class="home-block-heading"><h4>Kerja aktif</h4><span id="home-progress-count"></span></div><div id="home-progress-list" class="home-work-list"></div></section>
@@ -1518,6 +1536,7 @@
       <section id="bookings" class="page">
         <div class="bookings-page-head"><div><h2 class="section-title">Bookings</h2><p class="section-subtitle">Urus tempahan, kerja dan bayaran pelanggan</p></div><button type="button" onclick="newBooking()">+ Add Booking</button></div>
         <input type="search" id="search-box" placeholder="Cari nama, telefon, plat atau kereta" oninput="renderBookings()" aria-label="Cari booking">
+        <label class="booking-sort">Susunan booking <select id="booking-sort" onchange="bookingSort=this.value;renderBookings()"><option value="newest">Terbaru dicipta</option><option value="appointment">Tarikh janji temu (terawal)</option><option value="appointment-desc">Tarikh janji temu (terakhir)</option></select></label>
         <div class="booking-filters" id="booking-filters" aria-label="Tapis booking">
           <button type="button" data-view="Aktif" onclick="setBookingView('Aktif')">Aktif</button>
           <button type="button" data-view="Completed" onclick="setBookingView('Completed')">Selesai</button>
@@ -1962,6 +1981,7 @@
     let cloudUiError = '';
     let cloudUiErrorType = '';
     let bookingView = 'Aktif';
+    let bookingSort = 'newest';
     let currentReceiptId = null;
     let currentReceiptPaymentId = null;
     let currentReceiptType = null;
@@ -2493,8 +2513,9 @@
       }
     }
 
-    function persistLocal() {
+    function persistLocal(onBookingsStored) {
       localStorage.setItem(STORE_KEY, JSON.stringify({ bookings: state.bookings }));
+      onBookingsStored?.();
       localStorage.setItem(EXP_KEY, JSON.stringify({ expenses: state.expenses }));
       localStorage.setItem(STOCK_KEY, JSON.stringify({ stockItems: state.stockItems || [] }));
       localStorage.setItem(PAYMENT_KEY, JSON.stringify({ payments: state.payments || [] }));
@@ -2929,7 +2950,7 @@ function renderPhase1Metrics() {
       persistLocal();
       const synced = await fbSet('payments', payment.id, payment);
       payment._synced = synced;
-      await fbSet('bookings', job.id, job);
+      job._synced = await fbSet('bookings', job.id, job);
       persistLocal();
       rebuildCustomers();
       persistLocal();
@@ -3805,9 +3826,40 @@ function renderPhase1Metrics() {
     }
 
     // Save booking
+    function bookingSaveMessage(message) {
+      const summary = document.getElementById('booking-validation-summary');
+      summary.hidden = false;
+      summary.textContent = message;
+      summary.scrollIntoView({ block: 'center' });
+    }
+
     async function saveBooking(e) {
       e.preventDefault();
       if (bookingSaveInFlight) return;
+      const button = document.getElementById('save-booking-btn');
+      const label = button.textContent;
+      const outcome = {};
+      bookingSaveInFlight = true;
+      button.disabled = true;
+      button.textContent = 'Menyimpan…';
+      document.getElementById('booking-validation-summary').hidden = true;
+      try {
+        await saveBookingForm(outcome);
+      } catch (error) {
+        console.error('Booking save failed', error);
+        if (outcome.saved) {
+          showBookingSaved(outcome.saved, 'Booking disimpan pada peranti ini. Semak status sync dan sejarah bayaran sebelum mencuba semula.');
+        } else {
+          bookingSaveMessage('Booking tidak dapat disimpan. Maklumat borang dikekalkan. Semak sambungan atau ruang storan dan cuba lagi.');
+        }
+      } finally {
+        bookingSaveInFlight = false;
+        button.disabled = false;
+        button.textContent = label;
+      }
+    }
+
+    async function saveBookingForm(outcome) {
       document.querySelector('#add-booking form').dataset.validationAttempted='true';
       for(const id of ['name','phone',...(bookingJourney==='Booking'?['car','date','time']:[])]) {
         const input=document.getElementById(id); if(!input.value.trim()||!input.checkValidity()){showBookingFieldError(input,'Lengkapkan '+(document.querySelector('#add-booking label[for="'+id+'"]')?.textContent || id).replace(' *','')+'.');return;}
@@ -3875,10 +3927,6 @@ function renderPhase1Metrics() {
       const summary = `${editingBookingId !== null ? 'Kemas kini rekod' : 'Simpan ' + (bookingJourney === 'Quotation' ? 'Quotation' : intent)}\n${document.getElementById('name').value.trim()} · ${document.getElementById('car').value.trim()}\n${startDateStr || 'Tarikh belum ditetapkan'} ${document.getElementById('time').value}\n${serviceStr}\nHarga RM${total.toFixed(2)} · Deposit diminta RM${depositRequested.toFixed(2)}${paidNow ? '\nBayaran diterima RM' + paidNow.toFixed(2) + ' (' + method + ', ' + paymentDate + ')' : ''}${editChanges.length ? '\nPERUBAHAN:\n' + editChanges.join('\n') : ''}\n\nSahkan maklumat ini?`;
       const packageWarnings=servicePackageWarnings();
       if (!confirm((walkInConversionId !== null ? 'Walk-in hari ini: sahkan booking tanpa deposit (pengecualian admin). Tiada bayaran akan direkodkan.\n\n' : '')+summary+(packageWarnings.length?'\n\n'+packageWarnings.join('\n'):''))) return;
-      bookingSaveInFlight = true;
-      const saveButton = document.getElementById('save-booking-btn');
-      saveButton.disabled = true;
-      try {
 
       // EDIT MODE: kemaskini rekod sedia ada (id & status kekal), bukan buat baru
       if (editingBookingId !== null) {
@@ -3926,11 +3974,13 @@ function renderPhase1Metrics() {
           goToPage('bookings');
           return;
         }
-        resetEditMode();
+        bookingSaveMessage('Booking asal tidak ditemui. Buka semula rekod sebelum mengedit.');
+        return;
       }
 
+      const bookingId = Date.now();
       const booking = {
-        id: Date.now(),
+        id: bookingId,
         name: toTitleCase(document.getElementById('name').value.trim()),
         phone: document.getElementById('phone').value,
         car: document.getElementById('car').value,
@@ -3950,7 +4000,7 @@ function renderPhase1Metrics() {
         depositWaived: waived,
         jobType,
         allowQuickJobsDuringJob,
-        customerId: bookingCustomerId(document.getElementById('phone').value, Date.now()),
+        customerId: bookingCustomerId(document.getElementById('phone').value, bookingId),
         totalPaid: 0,
         paymentStatus: 'Belum Bayar',
         source: 'Manual',
@@ -3959,28 +4009,45 @@ function renderPhase1Metrics() {
       };
       captureStandards(booking, true);
       state.bookings.push(booking);
-      persistLocal();
-      renderAll();
-      document.querySelector('#add-booking form').reset();
-      resetServiceRows();
-      syncDateDisplay();
+      try {
+        persistLocal(() => { outcome.saved = booking; });
+      } catch (error) {
+        if (!outcome.saved) state.bookings = state.bookings.filter(item => item !== booking);
+        throw error;
+      }
 
-      const synced = await fbSet('bookings', booking.id, booking);
-      booking._synced = synced;
+      booking._synced = await fbSet('bookings', booking.id, booking);
       persistLocal();
-      if (paidNow > 0) await recordPayment(booking, paidNow, method, paymentDate, 'deposit');
+      const payment = paidNow > 0 ? await recordPayment(booking, paidNow, method, paymentDate, 'deposit') : null;
       rebuildCustomers();
       updateSyncStatus();
-      if (synced) {
-        alert('✅ Booking disimpan & sync ke cloud!');
-      } else {
-        alert('⚠️ Booking DAH disimpan dalam phone, tapi GAGAL sync ke cloud.\n\nSebab biasa: internet lemah, ATAU kau buka link ni dalam in-app browser (WhatsApp/IG). Buka guna Chrome biasa untuk sync.\n\nData TAK hilang — dia auto-sync bila connect semula. Boleh juga tekan banner kuning untuk Sync.');
+      showBookingSaved(booking, booking._synced && (!paidNow || payment?._synced)
+        ? 'Booking disimpan dan disegerakkan.'
+        : 'Booking disimpan pada peranti ini. Sync cloud belum disahkan.');
+    }
+
+    function showBookingSaved(booking, message) {
+      const dialog = document.getElementById('booking-saved-dialog');
+      document.getElementById('booking-saved-message').textContent = (booking.name || 'Customer') + ' · ' + message;
+      const whatsapp = document.getElementById('booking-saved-whatsapp');
+      whatsapp.disabled = !pendingDepositFor(booking) || waPhone(booking.phone).length < 10;
+      whatsapp.onclick = () => { dialog.close(); openPendingDepositReply(booking.id); };
+      document.getElementById('booking-saved-view').onclick = () => { dialog.close(); openBookingDetails(booking.id); };
+      const search = document.getElementById('search-box');
+      search.value = '';
+      bookingView = bookingViewMatches(booking, 'Aktif') ? 'Aktif' : booking.status;
+      bookingSort = 'newest';
+      document.getElementById('booking-sort').value = bookingSort;
+      try {
+        document.querySelector('#add-booking form').reset();
+        resetServiceRows();
+        syncDateDisplay();
+        goToPage('bookings');
+      } catch (error) {
+        console.error('Booking saved but the list could not refresh', error);
+        document.getElementById('booking-saved-message').textContent += ' Senarai belum dikemas kini. Muat semula sebelum membuat booking lain.';
       }
-      goToPage('bookings');
-      } finally {
-        bookingSaveInFlight = false;
-        saveButton.disabled = false;
-      }
+      if (!dialog.open) dialog.showModal();
     }
 
     // Render all
@@ -4312,6 +4379,76 @@ function renderPhase1Metrics() {
         list.appendChild(row);
       });
     }
+    function bookingCreatedMillis(booking) {
+      const value = booking.createdAt;
+      if (value && typeof value.toMillis === 'function') return value.toMillis();
+      if (value && Number.isFinite(value.seconds)) return value.seconds * 1000 + (value.nanoseconds || 0) / 1000000;
+      if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0;
+      const parsed = typeof value === 'string' ? Date.parse(value) : NaN;
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function newestBookingFirst(a, b) {
+      return bookingCreatedMillis(b) - bookingCreatedMillis(a) || String(b.id).localeCompare(String(a.id));
+    }
+
+    function pendingDepositFor(booking) {
+      if (!booking || !['Pending', 'Booking', 'In Progress', 'Postponed'].includes(booking.status) || booking.pickupReadyAt || booking.depositWaived) return null;
+      const amounts = bookingPaymentBreakdown(booking);
+      if (Number(booking.deposit) === 0 && booking.deposit != null && !(Number(booking.depositAmount) > 0)) return null;
+      return amounts.requested > 0 && amounts.depositRemaining > 0.009 ? amounts : null;
+    }
+
+    function openPendingDepositReply(id) {
+      const booking = state.bookings.find(item => String(item.id) === String(id));
+      if (!pendingDepositFor(booking)) {
+        alert('Deposit tidak lagi diperlukan. Semak booking terkini.');
+        return;
+      }
+      openBookingQuickReply(id, 'deposit');
+    }
+
+    let showAllPendingDeposits = false;
+
+    function renderPendingDeposits(entries) {
+      const section = document.getElementById('home-pending-deposits');
+      const list = document.getElementById('home-deposit-list');
+      section.hidden = !entries.length;
+      list.replaceChildren();
+      document.getElementById('home-deposit-count').textContent = entries.length + ' rekod';
+      for (const { booking, amounts } of (showAllPendingDeposits ? entries : entries.slice(0, 3))) {
+        const row = homeNode('article', 'pending-deposit-row');
+        const heading = homeNode('div', 'job-card-head');
+        heading.append(homeNode('strong', '', booking.name || 'Customer'),
+          homeNode('span', 'home-action-badge', amounts.paid > 0 ? 'Deposit separa' : 'Pending Deposit'));
+        row.append(heading, homeNode('p', 'home-action-detail', [booking.car, booking.plate].filter(Boolean).join(' · ') || 'Maklumat kenderaan belum direkod'),
+          homeNode('p', 'home-action-detail', [dayName(booking.date), formatBookingDate(booking.date), booking.time].filter(Boolean).join(' · ')),
+          homeNode('p', 'pending-deposit-amount', 'Servis RM' + amounts.total.toFixed(2) + ' · Deposit RM' + amounts.requested.toFixed(2) + (amounts.paid > 0 ? ' · Baki deposit RM' + amounts.depositRemaining.toFixed(2) : '')));
+        const actions = homeNode('div', 'job-card-actions');
+        const whatsapp = homeNode('button', '', 'WhatsApp Deposit');
+        whatsapp.disabled = waPhone(booking.phone).length < 10;
+        whatsapp.onclick = () => openPendingDepositReply(booking.id);
+        const record = homeNode('button', '', 'Record Deposit');
+        record.onclick = () => {
+          const current = state.bookings.find(item => String(item.id) === String(booking.id));
+          if (pendingDepositFor(current)) addPaymentForBooking(current.id, { depositOnly: true });
+          else renderAll();
+        };
+        const view = homeNode('button', '', 'View Booking');
+        view.onclick = () => openBookingDetails(booking.id);
+        for (const button of [whatsapp, record, view]) button.type = 'button';
+        actions.append(whatsapp, record, view);
+        row.append(actions);
+        list.append(row);
+      }
+      if (entries.length > 3) {
+        const more = homeNode('button', 'home-more', showAllPendingDeposits ? 'Paparkan 3 terbaru' : 'Lihat semua ' + entries.length + ' deposit');
+        more.type = 'button';
+        more.onclick = () => { showAllPendingDeposits = !showAllPendingDeposits; renderHomeDashboard(); };
+        list.append(more);
+      }
+    }
+
     function renderHomeDashboard() {
       if (!document.getElementById('owner-home')) return;
       const today = malaysiaDay();
@@ -4321,7 +4458,8 @@ function renderPhase1Metrics() {
       const bookings = state.bookings || [];
       const newToday = bookings.filter(b => isBookedStatus(b) && String(b.date || '').slice(0, 10) === today);
       const progress = bookings.filter(b => b.status === 'In Progress');
-      const pending = bookings.filter(b => b.status === 'Pending');
+      const pending = bookings.map(booking => ({ booking, amounts: pendingDepositFor(booking) })).filter(entry => entry.amounts).sort((a, b) => newestBookingFirst(a.booking, b.booking));
+      renderPendingDeposits(pending);
       document.getElementById('home-revenue').textContent = homeHasPaymentData() ? 'RM' + Number(actualRevenue(today.slice(0, 7)) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
       const dataStatus = document.getElementById('home-data-status');
       const missing = [homeBookingDataState, homePaymentDataState].filter(status => status !== 'ready');
@@ -4334,7 +4472,6 @@ function renderPhase1Metrics() {
         const date = String(b.date || '').slice(0, 10);
         if (b.status === 'In Progress' && b.pickupReadyAt) return { b, rank: 0, detail: 'Kereta siap menunggu pickup', badge: 'Pickup' };
         if (isBookedStatus(b) && date && date < today) return { b, rank: 1, detail: 'Booking lepas tarikh · ' + (b.time || 'Masa belum ditetapkan'), badge: 'Lewat' };
-        if (b.status === 'Pending') return { b, rank: 2, detail: 'Deposit belum diterima', badge: 'Pending' };
         if (b.status === 'Enquiry') return { b, rank: 3, detail: 'Enquiry belum dibalas', badge: 'Follow-up' };
         if (b.status === 'Postponed') return { b, rank: 4, detail: 'Customer perlu follow-up tarikh baharu', badge: 'Follow-up' };
         if (isBookedStatus(b) && date === today) return { b, rank: 5, detail: 'Booking hari ini · ' + (b.time || 'Masa belum ditetapkan'), badge: 'Hari ini' };
@@ -4819,7 +4956,9 @@ function renderPhase1Metrics() {
       if (search) jobs=jobs.filter(job=>[job.name,job.phone,job.plate,job.car].some(value=>String(value||'').toLowerCase().includes(search)));
       jobs=jobs.slice().sort((a,b)=>{
         const aDate=String(a.date||'')+' '+String(a.time||''),bDate=String(b.date||'')+' '+String(b.time||'');
-        return ['Completed','Cancelled'].includes(bookingView)?bDate.localeCompare(aDate):aDate.localeCompare(bDate);
+        if (bookingSort === 'appointment') return aDate.localeCompare(bDate);
+        if (bookingSort === 'appointment-desc') return bDate.localeCompare(aDate);
+        return newestBookingFirst(a, b);
       });
       document.querySelectorAll('#booking-filters [data-view]').forEach(button=>{
         const view=button.dataset.view,count=state.bookings.filter(job=>bookingViewMatches(job,view)).length;
@@ -4834,6 +4973,12 @@ function renderPhase1Metrics() {
         const card=homeNode('article','booking-card');card.dataset.bookingCard=String(job.id);
         const head=homeNode('div','job-card-head');
         const identity=homeNode('div','');identity.append(homeNode('h3','job-card-name',job.name||'Customer'),homeNode('p','job-card-car',[job.car||'Kereta belum dicatat',job.plate].filter(Boolean).join(' · ')));
+        const age = Date.now() - bookingCreatedMillis(job);
+        if (age >= 0 && age < 24 * 60 * 60 * 1000) {
+          const badge = homeNode('span', 'booking-new-badge', 'NEW');
+          badge.title = 'Dicipta dalam 24 jam terakhir';
+          identity.querySelector('h3').append(badge);
+        }
         const status=homeNode('span','job-card-status',bookingStatusLabel(job));status.dataset.status=bookingStatusLabel(job);
         head.append(identity,status);card.append(head);
         const facts=homeNode('div','job-card-facts');
@@ -4885,7 +5030,7 @@ function renderPhase1Metrics() {
     }
 
     let bookingReplyId = null;
-    function openBookingQuickReply(id = editingBookingId) {
+    function openBookingQuickReply(id = editingBookingId, template = '') {
       const booking = id == null ? null : state.bookings.find(b=>String(b.id)===String(id));
       const phone = booking?.phone || document.getElementById('phone').value;
       if (waPhone(phone).length < 10) { alert('Isi nombor WhatsApp customer yang sah dahulu.'); return; }
@@ -4896,7 +5041,8 @@ function renderPhase1Metrics() {
       if (booking?.status === 'Postponed') choices.push(['postponed','Atur semula asal']);
       if (booking?.pickupReadyAt) choices.push(['pickup','Pickup asal']);
       select.replaceChildren(); choices.forEach(([value,label])=>select.add(new Option(label,value)));
-      if (choices.some(choice=>choice[0]==='confirmed')) select.value='confirmed';
+      if (choices.some(choice => choice[0] === template)) select.value = template;
+      else if (choices.some(choice=>choice[0]==='confirmed')) select.value='confirmed';
       document.getElementById('booking-reply-modal').hidden=false;
       previewBookingReply();
     }
@@ -4913,13 +5059,20 @@ function renderPhase1Metrics() {
         temporary.service=temporary.serviceItems.map(item=>item.name).join(' + ');
         state.bookings.push(temporary);
       }
+      if (kind === 'deposit') {
+        try {
+          await requestDeposit(id, (phone, message) => { textarea.value = message; textarea.dataset.phone = waPhone(phone); });
+        } finally {
+          if (temporary) state.bookings = state.bookings.filter(booking => booking !== temporary);
+        }
+        return;
+      }
       const originalOpen=openCustomerWhatsApp;
       const originalLink=window.fetchFiuuLink;
       openCustomerWhatsApp=(phone,message)=>{ textarea.value=message; textarea.dataset.phone=waPhone(phone); };
       window.fetchFiuuLink=async()=>null;
       try {
         if (kind==='quotation') sendQuotation(id);
-        else if (kind==='deposit') await requestDeposit(id);
         else if (kind==='confirmed') sendWhatsApp(id);
         else if (kind==='postponed') sendPostponedWhatsApp(id);
         else if (kind==='pickup') await sendPickup(id);
@@ -5010,7 +5163,7 @@ function renderPhase1Metrics() {
 
     // Minta deposit (untuk Enquiry): tanya harga & deposit, hantar mesej transfer bank, tukar ke Pending
     // Minta deposit (untuk Enquiry): tanya harga & deposit, jana pautan bayaran FIUU sekali, tukar ke Pending
-    async function requestDeposit(id) {
+    async function requestDeposit(id, preview = null) {
       const booking = state.bookings.find(b => b.id == id);
       if (!booking) return;
       const phone = waPhone(booking.phone);
@@ -5029,7 +5182,8 @@ function renderPhase1Metrics() {
       }
 
       // 2) Jumlah deposit — guna yang dah set, atau tanya
-      let deposit = depositRequiredFor(booking);
+      const pending = preview ? pendingDepositFor(booking) : null;
+      let deposit = pending ? pending.depositRemaining : depositRequiredFor(booking);
       if (deposit <= 0) {
         const depInp = prompt('Jumlah deposit diperlukan (RM):', '');
         if (depInp === null) return;
@@ -5046,7 +5200,7 @@ function renderPhase1Metrics() {
       let paymentLinkUrl = null;
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Menjana pautan...'; }
       try {
-        paymentLinkUrl = await fetchFiuuLink(booking.id, deposit);
+        if (!preview) paymentLinkUrl = await fetchFiuuLink(booking.id, deposit);
       } catch (err) {
         alert('⚠️ Gagal jana pautan bayaran: ' + err.message + '\n\nMesej akan dihantar dengan maklumat bank transfer sahaja.');
       } finally {
@@ -5081,7 +5235,8 @@ function renderPhase1Metrics() {
         line + '\n' +
         'Terima kasih kerana memilih perkhidmatan kami! 😊';
 
-      openCustomerWhatsApp(phone, msg);
+      if (preview) preview(phone, msg);
+      else openCustomerWhatsApp(phone, msg);
     }
 
     // ===== FIUU Payment Link =====
@@ -5209,8 +5364,8 @@ function renderPhase1Metrics() {
       };
     }
 
-    async function addPaymentForBooking(id) {
-      const booking=state.bookings.find(b=>String(b.id)===String(id)); if(!booking)return;
+    async function addPaymentForBooking(id, { depositOnly = false } = {}) {
+      let booking=state.bookings.find(b=>String(b.id)===String(id)); if(!booking)return;
       if(document.getElementById('receive-payment-modal'))return;
       return new Promise(resolve=>{
         const overlay=document.createElement('div');overlay.id='receive-payment-modal';overlay.className='booking-reply-modal';overlay.style.zIndex='10030';
@@ -5231,6 +5386,14 @@ function renderPhase1Metrics() {
           const value=Number(amount.value),paymentDate=date.value,paymentMethod=method.value.trim();
           if(!Number.isFinite(value)||value<=0||Math.abs(value*100-Math.round(value*100))>0.000001){error.textContent='Masukkan amaun sah sehingga dua tempat perpuluhan.';return;}
           if(!paymentMethod||!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)||!Number.isFinite(new Date(paymentDate+'T00:00:00').getTime())||ymd(new Date(paymentDate+'T00:00:00'))!==paymentDate){error.textContent='Lengkapkan kaedah dan tarikh bayaran yang sah.';return;}
+          if (depositOnly) {
+            booking = state.bookings.find(item => String(item.id) === String(id));
+            if (!pendingDepositFor(booking)) {
+              error.textContent = 'Deposit tidak lagi diperlukan. Semak booking terkini.';
+              save.disabled = true;
+              return;
+            }
+          }
           const duplicate=(state.payments||[]).some(p=>!p.voided&&String(p.jobId)===String(id)&&Math.abs(Number(p.amount)-value)<0.009&&p.date===paymentDate&&p.method===paymentMethod);
           if(duplicate&&!confirm('Bayaran dengan amaun, tarikh dan kaedah sama sudah direkod. Teruskan hanya jika ini transaksi tambahan yang berasingan.'))return;
           if(value>outstandingFor(booking)+0.009&&!confirm('Bayaran melebihi baki. Rekod lebihan untuk refund?'))return;
@@ -7823,6 +7986,15 @@ function renderPhase1Metrics() {
     document.getElementById('settings-tools').append(document.querySelector('.workspace-tools'));
     document.querySelector('#settings-tools .workspace-tools').open = true;
   </script>
+<dialog id="booking-saved-dialog" aria-labelledby="booking-saved-title">
+  <h3 id="booking-saved-title">Booking disimpan</h3>
+  <p id="booking-saved-message"></p>
+  <div class="job-card-actions">
+    <button type="button" id="booking-saved-whatsapp">WhatsApp Deposit</button>
+    <button type="button" id="booking-saved-view">View Booking</button>
+    <button type="button" class="primary" autofocus onclick="this.closest('dialog').close()">Done</button>
+  </div>
+</dialog>
 </body></html>
 
 
