@@ -705,11 +705,20 @@
 .booking-sort { display:flex; align-items:center; gap:8px; margin:10px 0; font-size:12px; font-weight:700 }
 .booking-sort select { width:auto; max-width:100%; min-height:40px; padding:7px; border:1px solid #d5dbe4; border-radius:8px; background:#fff; color:#172438 }
 .booking-new-badge { display:inline-block; margin-left:7px; padding:2px 6px; border-radius:5px; background:#f2eee5; color:#785921; font-size:9px; vertical-align:middle }
-.pending-deposit-row { padding:11px 0; border-bottom:1px solid #e4e7f0 }
-.pending-deposit-row:last-child { border-bottom:0 }
-.pending-deposit-row .home-action-badge { background:#fff4d5; color:#804b0a }
-.pending-deposit-amount { margin:5px 0; font-size:12px; font-weight:700 }
-.pending-deposit-row .job-card-actions button { min-height:42px; font-size:11px; padding:6px }
+#owner-home #home-deposit.has-pending-deposits { background:#fff3d9; border-color:#dca54c }
+#owner-home #home-deposit.has-pending-deposits :is(strong,small,svg) { color:#855207 }
+#owner-home #home-action-list.has-pending-deposits { padding:0; border:0; background:transparent; box-shadow:none }
+#owner-home #home-action-list.has-pending-deposits > .home-action-row { padding-inline:12px; background:#fff }
+#owner-home .pending-deposit-row { padding:12px; margin-bottom:8px; border:1px solid #d79b3c; border-radius:12px; background:#fff9ec; color:#172438 }
+#owner-home .pending-deposit-row .job-card-head { align-items:flex-start; gap:8px }
+#owner-home .pending-deposit-row .home-action-badge { background:#fbe7c5; color:#804b0a; white-space:normal }
+#owner-home .pending-deposit-row .booking-new-badge { margin:0 0 4px; background:#f8e3b8; color:#754600 }
+#owner-home .pending-deposit-amount { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 10px; margin-top:9px; padding-top:8px; border-top:1px solid #ecd7af; font-size:12px }
+#owner-home .pending-deposit-amount strong { font-size:clamp(19px,5vw,25px); color:#855207 }
+#owner-home .pending-deposit-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:8px }
+#owner-home .pending-deposit-actions button { min-height:44px; padding:6px 8px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid #e6dbc4; color:#172438; background:#fff }
+#owner-home .pending-deposit-actions .primary { grid-column:1/-1; background:#172438; color:#ffda8d; border-color:#172438 }
+#owner-home .pending-deposit-actions button:disabled { opacity:.55; cursor:default }
 #booking-saved-dialog { margin:auto; width:min(420px,calc(100% - 28px)); padding:20px; border:1px solid #d5dbe4; border-radius:12px; color:#172438 }
 #booking-saved-dialog::backdrop { background:#17243880 }
 #booking-saved-message { margin:8px 0 15px }
@@ -1405,10 +1414,6 @@
             <button type="button" class="home-shortcut" onclick="newBooking()"><i data-lucide="plus" aria-hidden="true"></i><strong>Booking baru</strong></button>
             <button type="button" class="home-shortcut" onclick="openQuickJob()"><i data-lucide="zap" aria-hidden="true"></i><strong>Quick Job</strong></button>
           </div>
-          <section class="home-block" id="home-pending-deposits" hidden>
-            <div class="home-block-heading"><h4>Pending Deposit</h4><span id="home-deposit-count"></span></div>
-            <div id="home-deposit-list" class="home-action-list"></div>
-          </section>
           <section class="home-block home-actions"><div class="home-block-heading"><h4>Perlu tindakan</h4><span id="home-action-count"></span></div><div id="home-action-list" class="home-action-list"></div></section>
           <section class="home-block"><div class="home-block-heading"><h4>Tempahan 5 hari akan datang</h4><span>Hari ini + 4 hari</span></div><div id="home-upcoming" class="home-upcoming"></div></section>
           <section class="home-block"><div class="home-block-heading"><h4>Kerja aktif</h4><span id="home-progress-count"></span></div><div id="home-progress-list" class="home-work-list"></div></section>
@@ -4388,6 +4393,11 @@ function renderPhase1Metrics() {
       return Number.isFinite(parsed) ? parsed : 0;
     }
 
+    function isNewBooking(booking) {
+      const age = Date.now() - bookingCreatedMillis(booking);
+      return age >= 0 && age < 24 * 60 * 60 * 1000;
+    }
+
     function newestBookingFirst(a, b) {
       return bookingCreatedMillis(b) - bookingCreatedMillis(a) || String(b.id).localeCompare(String(a.id));
     }
@@ -4410,31 +4420,37 @@ function renderPhase1Metrics() {
 
     let showAllPendingDeposits = false;
 
-    function renderPendingDeposits(entries) {
-      const section = document.getElementById('home-pending-deposits');
-      const list = document.getElementById('home-deposit-list');
-      section.hidden = !entries.length;
-      list.replaceChildren();
-      document.getElementById('home-deposit-count').textContent = entries.length + ' rekod';
+    function renderPendingDeposits(list, entries) {
       for (const { booking, amounts } of (showAllPendingDeposits ? entries : entries.slice(0, 3))) {
         const row = homeNode('article', 'pending-deposit-row');
         const heading = homeNode('div', 'job-card-head');
-        heading.append(homeNode('strong', '', booking.name || 'Customer'),
-          homeNode('span', 'home-action-badge', amounts.paid > 0 ? 'Deposit separa' : 'Pending Deposit'));
+        const identity = homeNode('div', '');
+        if (isNewBooking(booking)) {
+          const badge = homeNode('span', 'booking-new-badge', 'NEW');
+          badge.title = 'Dicipta dalam 24 jam terakhir';
+          identity.append(badge);
+        }
+        identity.append(homeNode('p', 'home-action-name', booking.name || 'Customer'));
+        heading.append(identity, homeNode('span', 'home-action-badge', amounts.paid > 0 ? 'Deposit separa' : 'Belum bayar'));
+        const depositAmount = homeNode('p', 'pending-deposit-amount');
+        depositAmount.append(homeNode('span', '', amounts.paid > 0 ? 'Baki deposit' : 'Deposit diperlukan'),
+          homeNode('strong', '', 'RM' + amounts.depositRemaining.toFixed(2)));
+        const serviceAmount = 'Servis RM' + amounts.total.toFixed(2);
+        const requestedAmount = amounts.paid > 0 ? ' · Deposit diminta RM' + amounts.requested.toFixed(2) : '';
         row.append(heading, homeNode('p', 'home-action-detail', [booking.car, booking.plate].filter(Boolean).join(' · ') || 'Maklumat kenderaan belum direkod'),
           homeNode('p', 'home-action-detail', [dayName(booking.date), formatBookingDate(booking.date), booking.time].filter(Boolean).join(' · ')),
-          homeNode('p', 'pending-deposit-amount', 'Servis RM' + amounts.total.toFixed(2) + ' · Deposit RM' + amounts.requested.toFixed(2) + (amounts.paid > 0 ? ' · Baki deposit RM' + amounts.depositRemaining.toFixed(2) : '')));
-        const actions = homeNode('div', 'job-card-actions');
-        const whatsapp = homeNode('button', '', 'WhatsApp Deposit');
+          homeNode('p', 'home-action-detail', serviceAmount + requestedAmount), depositAmount);
+        const actions = homeNode('div', 'pending-deposit-actions');
+        const whatsapp = homeNode('button', 'primary', 'WhatsApp Deposit');
         whatsapp.disabled = waPhone(booking.phone).length < 10;
         whatsapp.onclick = () => openPendingDepositReply(booking.id);
-        const record = homeNode('button', '', 'Record Deposit');
+        const record = homeNode('button', '', 'Rekod Deposit');
         record.onclick = () => {
           const current = state.bookings.find(item => String(item.id) === String(booking.id));
           if (pendingDepositFor(current)) addPaymentForBooking(current.id, { depositOnly: true });
           else renderAll();
         };
-        const view = homeNode('button', '', 'View Booking');
+        const view = homeNode('button', '', 'Lihat Booking');
         view.onclick = () => openBookingDetails(booking.id);
         for (const button of [whatsapp, record, view]) button.type = 'button';
         actions.append(whatsapp, record, view);
@@ -4459,7 +4475,7 @@ function renderPhase1Metrics() {
       const newToday = bookings.filter(b => isBookedStatus(b) && String(b.date || '').slice(0, 10) === today);
       const progress = bookings.filter(b => b.status === 'In Progress');
       const pending = bookings.map(booking => ({ booking, amounts: pendingDepositFor(booking) })).filter(entry => entry.amounts).sort((a, b) => newestBookingFirst(a.booking, b.booking));
-      renderPendingDeposits(pending);
+      document.getElementById('home-deposit').classList.toggle('has-pending-deposits', pending.length > 0);
       document.getElementById('home-revenue').textContent = homeHasPaymentData() ? 'RM' + Number(actualRevenue(today.slice(0, 7)) || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
       const dataStatus = document.getElementById('home-data-status');
       const missing = [homeBookingDataState, homePaymentDataState].filter(status => status !== 'ready');
@@ -4468,7 +4484,8 @@ function renderPhase1Metrics() {
       renderHomeMetrics([['home-progress', progress.length], ['home-deposit', pending.length], ['home-today', newToday.length]]);
       renderHomeUpcoming(today, bookings);
       renderHomeWork(progress);
-      const tasks = bookings.map(b => {
+      const pendingIds = new Set(pending.map(({ booking }) => String(booking.id)));
+      const tasks = bookings.filter(b => !pendingIds.has(String(b.id))).map(b => {
         const date = String(b.date || '').slice(0, 10);
         if (b.status === 'In Progress' && b.pickupReadyAt) return { b, rank: 0, detail: 'Kereta siap menunggu pickup', badge: 'Pickup' };
         if (isBookedStatus(b) && date && date < today) return { b, rank: 1, detail: 'Booking lepas tarikh · ' + (b.time || 'Masa belum ditetapkan'), badge: 'Lewat' };
@@ -4480,9 +4497,12 @@ function renderPhase1Metrics() {
       const list = document.getElementById('home-action-list');
       list.replaceChildren();
       const actionSection = list.closest('.home-block');
-      actionSection.hidden = !homeHasBookingData() || tasks.length === 0;
+      const actionCount = pending.length + tasks.length;
+      actionSection.hidden = !homeHasBookingData() || actionCount === 0;
+      list.classList.toggle('has-pending-deposits', pending.length > 0);
       if (actionSection.hidden) return;
-      document.getElementById('home-action-count').textContent = tasks.length + ' rekod';
+      document.getElementById('home-action-count').textContent = actionCount + ' rekod';
+      renderPendingDeposits(list, pending);
       tasks.slice(0, 6).forEach(({ b, detail, badge }) => {
         const row = homeNode('button', 'home-action-row');
         row.type = 'button';
@@ -4973,8 +4993,7 @@ function renderPhase1Metrics() {
         const card=homeNode('article','booking-card');card.dataset.bookingCard=String(job.id);
         const head=homeNode('div','job-card-head');
         const identity=homeNode('div','');identity.append(homeNode('h3','job-card-name',job.name||'Customer'),homeNode('p','job-card-car',[job.car||'Kereta belum dicatat',job.plate].filter(Boolean).join(' · ')));
-        const age = Date.now() - bookingCreatedMillis(job);
-        if (age >= 0 && age < 24 * 60 * 60 * 1000) {
+        if (isNewBooking(job)) {
           const badge = homeNode('span', 'booking-new-badge', 'NEW');
           badge.title = 'Dicipta dalam 24 jam terakhir';
           identity.querySelector('h3').append(badge);
