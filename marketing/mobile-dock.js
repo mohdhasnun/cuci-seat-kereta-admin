@@ -10,7 +10,7 @@ export function mountMobileDock(root){
  const navigation=document.querySelector('.bottom-nav');if(navigation)observer?.observe(navigation);
  function update(){frame=0;const viewport=window.visualViewport,height=viewport?.height||window.innerHeight,width=window.innerWidth,focused=root.contains(document.activeElement)&&document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
   if(width!==lastWidth){baselineHeight=height;lastWidth=width;}else if(!focused)baselineHeight=Math.max(baselineHeight,height);
-  const bar=root.querySelector(root.dataset.marketingView==='create'?'.mh-compose-actions':root.dataset.marketingListing==='true'?'.mh-mobile-create':'.mh-no-dock');
+  const bar=root.querySelector(root.dataset.marketingView==='create'?'.mh-compose-actions':root.dataset.marketingView==='dashboard'?'.mh-overview-quick-dock':root.dataset.marketingListing==='true'?'.mh-mobile-create':'.mh-no-dock');
   if(observed!==bar){if(observed)observer?.unobserve(observed);if(bar)observer?.observe(bar);observed=bar;}
   const nav=navigation?.getBoundingClientRect(),geometry=dockGeometry({width,innerHeight:window.innerHeight,viewportHeight:height,viewportTop:viewport?.offsetTop||0,baselineHeight,editing:!!focused,nav,barHeight:0});
   root.dataset.keyboardOpen=String(geometry.keyboard);root.style.setProperty('--mh-nav-inset',geometry.navInset+'px');

@@ -475,3 +475,16 @@
  #marketing .mh-overview-stat-body strong{font-size:1.22rem}
  #marketing .mh-overview-action,#marketing .mh-overview-link{min-height:42px}
 }
+#marketing .mh-overview-quick-dock{display:contents}
+@media(max-width:720px){
+ #marketing[data-marketing-view="dashboard"] .mh-overview-quick-dock{
+  position:fixed;inset-inline:0;bottom:var(--mh-nav-inset,0px);z-index:30;display:grid;
+  padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));
+  background:#fff;border-top:1px solid #e1e5eb;box-shadow:0 -3px 12px #1724380a
+ }
+ #marketing[data-marketing-view="dashboard"] .mh-overview-quick-dock .mh-mobile-create{
+  position:static;min-height:48px;margin:0;padding:8px 12px;width:100%;
+  border:1px solid #e7bc66;border-radius:9px;background:#ffd780;color:#10243d;font-weight:800
+ }
+ #marketing[data-marketing-view="dashboard"][data-keyboard-open="true"] .mh-overview-quick-dock{display:none}
+}
