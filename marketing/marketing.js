@@ -1,3 +1,4 @@
+import {renderOverview} from './overview-v2.js';
 import {mountMobileDock} from './mobile-dock.js';
 import {createHybridStudio} from './hybrid-studio.js';
 import {createPublicationManager} from './hybrid-status.js';
@@ -28,14 +29,15 @@ function ensureStyles(){
 export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpEnabled=false,gbpApiBase=apiBase,gbpOnly=false}){
  await ensureStyles();
  if(root.dataset.mounted)return;root.dataset.mounted='true';
+ root.dataset.marketingV2='';
  const api=createMarketingApi(auth,apiBase),googleApi=createMarketingApi(auth,gbpApiBase),cache=new Map();let view='dashboard',caption='',selected=new Set(['facebook','instagram','threads']),inbox='all',reviews=false,month=new Date(Number(dayKey(new Date()).slice(0,4)),Number(dayKey(new Date()).slice(5,7))-1,1),queue=Promise.resolve(),generation=0,captionMode='shared',captions={facebook:'',instagram:'',threads:''},perInitialized=false,previewPlatform='facebook',calendarChoice=null,selectedDay=null;
  let plannedTime='',publishingOption='draft',toastTimer,lastToastSequence=0,draftNotice='',filterPlatform='all',filterStatus='all',filterFrom='',filterTo='',attentionFilter='all',draftListStatus='all';
  const draftManager=createDraftManager({api:createDraftApi(auth,apiBase),uid:()=>auth.currentUser?.uid,getContent:()=>({caption,overrides:captionMode==='platform'?{...captions}:{},platforms:[...selected],plannedAt:plannedValue()}),onOpen:content=>{
   caption=content.caption;captions=Object.fromEntries(providers.map(p=>[p,content.overrides[p]??caption]));captionMode=Object.keys(content.overrides).length?'platform':'shared';perInitialized=captionMode==='platform';selected=new Set(content.platforms);plannedTime=plannedLocal(content.plannedAt);publishingOption=content.plannedAt?'later':'draft';draftNotice='';clearTimeout(toastTimer);root.querySelector('#mh-save-toast')?.setAttribute('hidden','');
  },onChange:()=>{updateDraftStatus();updateDraftBadge();if(['calendar','dashboard','drafts'].includes(view))render();}});
  const compactScreen=window.matchMedia('(max-width:720px)');
- const shortLabels={dashboard:'Overview',calendar:'Calendar',create:'Create Post',media:'Media',analytics:'Analytics',comments:'Inbox',connections:'Connections'};
- root.innerHTML='<header class="mh-head"><div><span class="mh-eyebrow">CSK Admin</span><h2>Marketing Hub</h2><p>Content & engagement</p></div><button class="mh-btn mh-primary-create" data-view="create">'+icon('plus')+'Create Post</button></header><nav class="mh-tabs" aria-label="Marketing sections">'+tabs.map(t=>'<button type="button" data-view="'+t[0]+'" aria-label="'+t[1]+'" title="'+t[1]+'">'+icon(t[2])+'<span>'+shortLabels[t[0]]+'</span>'+ (t[0]==='calendar'?'<span class="mh-draft-badge" data-draft-badge hidden></span>':'')+'</button>').join('')+'<button type="button" data-action="refresh" aria-label="Refresh current marketing data" title="Reload the current section">'+icon('refresh-cw')+'<span>Refresh</span></button></nav><div id="mh-content" tabindex="-1"></div><p class="mh-footer">'+(hybridEnabled?'Native handoff · Confirm publication manually · Automated publishing unavailable':'Draft planning · Live publishing, automated scheduling & moderation unavailable')+'</p><button type="button" class="mh-btn mh-mobile-create" data-view="create">'+icon('plus')+'Create Post</button><div id="mh-save-toast" class="mh-save-toast" role="status" aria-live="polite" hidden></div>';
+ const shortLabels={dashboard:'Overview',calendar:'Content',create:'Create Post',media:'Media',analytics:'Analytics',comments:'Inbox',connections:'Connections'};
+ root.innerHTML='<header class="mh-head"><div><span class="mh-eyebrow">CSK Admin</span><h2>Marketing Hub <span class="mh-v2-version">v2.0</span></h2><p>Less Work. Better Insights.</p></div><button class="mh-btn mh-primary-create" data-view="create">'+icon('plus')+'Quick Post</button></header><nav class="mh-tabs" aria-label="Marketing sections">'+tabs.filter(t=>['dashboard','calendar','analytics','comments'].includes(t[0])).map(t=>'<button type="button" data-view="'+t[0]+'" aria-label="'+t[1]+'" title="'+t[1]+'">'+icon(t[2])+'<span>'+shortLabels[t[0]]+'</span>'+ (t[0]==='calendar'?'<span class="mh-draft-badge" data-draft-badge hidden></span>':'')+'</button>').join('')+'<button type="button" data-action="refresh" aria-label="Refresh current marketing data" title="Reload the current section">'+icon('refresh-cw')+'<span>Refresh</span></button></nav><div id="mh-content" tabindex="-1"></div><p class="mh-footer">'+(hybridEnabled?'Native handoff · Confirm publication manually · Automated publishing unavailable':'Draft planning · Live publishing, automated scheduling & moderation unavailable')+'</p><button type="button" class="mh-btn mh-mobile-create" data-view="create">'+icon('plus')+'Quick Post</button><div id="mh-save-toast" class="mh-save-toast" role="status" aria-live="polite" hidden></div>';
  if(gbpOnly){
   for(const button of root.querySelectorAll('[data-view]')){
    if(!['dashboard','analytics','comments','connections'].includes(button.dataset.view))button.remove();
@@ -48,17 +50,18 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  let hybrid;const publications=hybridEnabled?createPublicationManager({auth,base:apiBase,onChange:()=>{updateDraftBadge();if(view==='create')hybrid?.status();else if(['calendar','dashboard','drafts'].includes(view))render();}}):null;
  const unfinished=()=>hybridEnabled?outstandingDrafts(draftManager.state().list,publications.state().list):draftManager.state().list;
  if(hybridEnabled)hybrid=createHybridStudio({root,auth,getDraft:()=>draftManager.state(),getCaption:draftText,getPlatform:()=>previewPlatform,getPlatforms:()=>[...selected],ensureSaved:async()=>{const d=draftManager.state();if(d.saving){draftNotice='Wait for the current draft save, then confirm.';updateDraftStatus();return false;}if(d.dirty||!d.version)return draftManager.save();return true;},reloadDraft:async()=>{await draftManager.reload();render();},publications});
- let staleTimer;
+ let staleTimer, googleQueue=Promise.resolve();
  const item=(p,r)=>cache.get(p+'/'+r)||{state:'idle'};
  function fetchData(p,r,force=false){
   const key=p+'/'+r,previous=cache.get(key);if(previous?.state==='loading'||(!force&&previous?.state==='ready'&&Date.now()-previous.at<120000))return;
   const entry={state:'loading'};cache.set(key,entry);render();const session=generation;
-  queue=queue.catch(()=>{}).then(async()=>{
+  const request=(p==='google'?googleQueue:queue).catch(()=>{}).then(async()=>{
    if(session!==generation)return;
    try{const data=await (p==='google'?googleApi:api)(p,r,AbortSignal.timeout(45000));if(session===generation)cache.set(key,{state:'ready',data,at:Date.now()});}
    catch(e){if(session===generation)cache.set(key,{state:'error',error:e.message||'Data unavailable.'});}
    if(session===generation)render();
   });
+  if(p==='google')googleQueue=request;else queue=request;
  }
  function load(force=false){
   if(!auth.currentUser)return;
@@ -75,7 +78,11 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
    if(view==='analytics')for(const r of ['insights','keywords'])fetchData('google',r,force);
    if(view==='comments'&&reviews)fetchData('google','reviews',force);
   }
-  if(view==='dashboard')for(const p of providers)fetchData(p,'posts',force);
+  if(view==='dashboard'){
+   for(const p of providers)fetchData(p,'insights',force);
+   for(const p of providers)fetchData(p,'posts',force);
+   if(gbpEnabled){fetchData('google','insights',force);fetchData('google','reviews',force);}
+  }
  }
  function status(p){
   const entry=item(p,'connection');
@@ -100,17 +107,14 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   if(days!==null&&days<=14)return '<div class="mh-note">'+(days<=0?'Token or data-access deadline has passed.':'Renewal due in '+days+' days.')+' Renew privately, then verify the connection. Publishing remains disabled.</div>';
   return '';
  }
- function updateDraftBadge(){const ds=draftManager.state(),count=unfinished().filter(d=>!d.content.plannedAt).length;const badge=root.querySelector('[data-draft-badge]');if(badge){badge.hidden=!ds.loaded;badge.textContent=number(count);badge.setAttribute('aria-label',count+' drafts');}const nav=root.querySelector('.mh-tabs [data-view="calendar"]');if(nav)nav.setAttribute('aria-label','Content Calendar'+(ds.loaded?' · '+count+' drafts':''));}
+ function updateDraftBadge(){const ds=draftManager.state(),count=unfinished().filter(d=>!d.content.plannedAt).length;const badge=root.querySelector('[data-draft-badge]');if(badge){badge.hidden=!ds.loaded;badge.textContent=number(count);badge.setAttribute('aria-label',count+' drafts');}const nav=root.querySelector('.mh-tabs [data-view="calendar"]');if(nav)nav.setAttribute('aria-label','Content'+(ds.loaded?' · '+count+' drafts':''));}
  function attentionBanner(){const ds=draftManager.state();if(!ds.loaded)return '';const summary=draftOverview(unfinished(),[]),total=summary.attention+summary.stale;if(!total)return '';return '<div class="mh-attention-banner '+(summary.stale?'bad':'pending')+'"><span><strong>'+total+' unfinished '+(total===1?'draft needs':'drafts need')+' review</strong><small>'+summary.stale+' stale · '+summary.attention+' need attention</small></span><button class="mh-text-btn" data-attention-review>Review drafts</button></div>';}
  function contentCounters(){const ds=draftManager.state(),counts=draftOverview(unfinished(),posts()),loaded=providers.filter(p=>item(p,'posts').state==='ready').length;return '<div class="mh-content-counters" aria-label="Content status totals"><button data-open-drafts="draft"><strong>'+ (ds.loaded?number(counts.drafts):'—')+'</strong><span>Drafts</span></button><button data-open-drafts="planned"><strong>'+(ds.loaded?number(counts.planned):'—')+'</strong><span>Planned</span></button><button data-open-published><strong>'+(loaded?number(counts.published):'—')+'</strong><span>Published <small>loaded sample · '+loaded+'/3 platforms</small></span></button></div>'+(ds.listError?'<p class="mh-hint">Draft refresh unavailable; any shown totals are from the last loaded list. <button class="mh-text-btn" data-action="reload-drafts">Retry</button></p>':'');}
  function dashboard(){
-  const metric=(p,key)=>{const entry=item(p,'insights');if(entry.state!=='ready')return {value:null,detail:'Open Analytics to load'};const m=entry.data.metrics?.find(m=>m.name===key),last=latestCompletedDay(m?.series,entry.data.fetchedAt);return {value:last?last.value:m?.value,detail:'Loaded '+date(entry.data.fetchedAt)+' · last completed day'};};
-  const sample=r=>{const loaded=providers.filter(p=>item(p,r).state==='ready');return {value:loaded.length?loaded.reduce((n,p)=>n+(item(p,r).data.items?.length||0),0):null,detail:loaded.length?loaded.length+'/3 platforms · loaded sample':'Open '+(r==='posts'?'Calendar':'Inbox')+' to load'};};
-  const views=metric('facebook','page_media_view'),reach=metric('instagram','reach'),published=sample('posts'),inboxCount=sample('comments');
-  const kpi=(label,data,target,glyph)=>'<button class="mh-card mh-kpi" data-view="'+target+'"><span class="mh-kpi-title">'+icon(glyph)+escape(label)+'</span><strong class="mh-number">'+number(data.value)+'</strong><span class="mh-hint">'+escape(data.detail)+'</span></button>';
-  return '<div class="mh-stack">'+contentCounters()+attentionBanner()+'<div class="mh-grid mh-platforms"> '+Object.keys(names).map(p=>'<article class="mh-card mh-platform-card"><div class="mh-platform-heading">'+logo(p)+'<button class="mh-platform-link" data-view="connections">'+names[p]+'</button></div>'+status(p)+(p==='google'?'<p class="mh-account-name">'+escape(item(p,'connection').data?.profile?.name||(gbpEnabled?'Case 6-7013000041683 · Connection verification required':'Case 6-7013000041683'))+'</p>':item(p,'connection').state==='ready'?'<p class="mh-account-name" title="'+escape(item(p,'connection').data.profile?.name||item(p,'connection').data.profile?.username||'')+'">'+escape(item(p,'connection').data.profile?.name||'@'+(item(p,'connection').data.profile?.username||''))+'</p>':'<p class="mh-account-name">'+(auth.currentUser?'Account details in Connections':'CSK Admin session required')+'</p>')+'</article>').join('')+'</div><section><div class="mh-toolbar"><h3>Content & engagement</h3><span class="mh-hint">Real data from your loaded sections</span></div><div class="mh-grid mh-kpi-grid">'+kpi('Facebook views',views,'analytics','eye')+kpi('Instagram reach',reach,'analytics','users')+kpi('Published posts',published,'calendar','calendar-days')+kpi('Comments',inboxCount,'comments','messages-square')+'</div></section><section class="mh-card"><div class="mh-toolbar"><h3>Manage your content</h3><span class="mh-pill">Read-only phase</span></div><div class="mh-links">'+[['calendar','Content Calendar','calendar-days'],['media','Media Library','images'],['comments','Comments & Reviews','messages-square'],['connections','Connections','link']].map(t=>'<button class="mh-link" data-view="'+t[0]+'"><span>'+icon(t[2])+t[1]+'</span><span aria-hidden="true">›</span></button>').join('')+'</div></section>'+(posts().length?'<section class="mh-card mh-overview-posts"><div class="mh-toolbar"><h3>Recently loaded posts</h3><button class="mh-btn" data-view="calendar">View calendar</button></div>'+posts().slice(0,2).map(postRow).join('')+'</section>':'')+'</div>';
+  const ds=draftManager.state(),drafts=unfinished(),summary=draftOverview(drafts,[]);
+  return renderOverview({icon,logo,names,status,item,number,escape,latestCompletedDay,gbpEnabled,postRow,
+   drafts:summary.drafts,draftsLoaded:ds.loaded,attention:summary.attention+summary.stale,posts:posts(),counts:contentCounters()});
  }
- 
  function posts(){return providers.flatMap(p=>item(p,'posts').state==='ready'?(item(p,'posts').data.items||[]):[]).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||''));}
  function loadNotes(r){
   if(!auth.currentUser)return '<p class="mh-hint">Your CSK Admin session is required to load content.</p>';
@@ -207,10 +211,20 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  
  function render(){
   clearTimeout(staleTimer);root.dataset.marketingView=view;root.dataset.marketingListing=String(['dashboard','calendar','drafts'].includes(view));
-  const focus=document.activeElement?.id;root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',(b.dataset.view===view||view==='drafts'&&b.dataset.view==='calendar')?'page':'false'));
+  const focus=document.activeElement?.id;root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',(b.dataset.view===view||['drafts','media','create'].includes(view)&&b.dataset.view==='calendar')?'page':'false'));
   main.innerHTML=gbpOnly
    ? (view==='analytics'?googleAnalytics():view==='comments'?'<section class="mh-card"><h3>Google Reviews</h3>'+googleReviews()+'</section>':googleConnection())
    : ({dashboard,calendar,drafts,create,media,analytics,comments,connections}[view]||dashboard)();
+  if(!gbpOnly&&['calendar','drafts','media'].includes(view)){
+   const nav=document.createElement('nav');
+   nav.className='mh-v2-content-nav';
+   nav.setAttribute('aria-label','Content views');
+   for(const [id,label] of [['calendar','Calendar'],['drafts','Drafts'],['media','Media Library']]){
+    const button=document.createElement('button');button.type='button';button.className='mh-btn';button.dataset.view=id;
+    button.setAttribute('aria-current',view===id?'page':'false');button.textContent=label;nav.append(button);
+   }
+   main.prepend(nav);
+  }
   updateDraftBadge();
   if(window.lucide)window.lucide.createIcons();
   if(view==='create'){if(hybridEnabled){const drop=main.querySelector('.mh-dropzone');if(drop){const host=document.createElement('section');host.id='mh-hybrid';host.className='mh-hybrid';drop.replaceWith(host);main.querySelector('.mh-form').prepend(host);}const form=main.querySelector('.mh-form');const publication=document.createElement('section');publication.className='mh-publication-section';publication.innerHTML='<h3>Per-platform publication status</h3><div id="mh-hybrid-status"></div>';form.append(publication);const bar=main.querySelector('.mh-compose-actions .mh-actions');if(bar&&!bar.querySelector('#mh-hybrid-actions')){for(const b of [...bar.querySelectorAll('button')])if(b.disabled&&['Schedule','Publish'].includes(b.textContent.trim()))b.remove();const actions=document.createElement('span');actions.id='mh-hybrid-actions';bar.append(actions);}const heading=main.querySelector('.mh-composer section h3');if(heading)heading.textContent='Content Studio';hybrid.attach();}updateDraftStatus();}
@@ -250,7 +264,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   if(action==='clear-filters'){filterPlatform='all';filterStatus='all';filterFrom='';filterTo='';selectedDay=null;render();return;}
   if(action==='refresh')load(true);
   if(action==='prev-month'||action==='next-month'){month=new Date(month.getFullYear(),month.getMonth()+(action==='next-month'?1:-1),1);selectedDay=null;render();}
-  if(action==='reviews'||action==='comments'){reviews=action==='reviews';render();load();}
+  if(action==='reviews'||action==='comments'){reviews=action==='reviews';if(view!=='comments')navigate('comments');else{render();load();}}
  });
  root.addEventListener('submit',e=>{if(e.target.matches('.mh-form'))e.preventDefault();});
  root.addEventListener('input',e=>{const p=e.target.dataset.captionEditor;if(!p)return;if(p==='shared')caption=e.target.value;else if(providers.includes(p))captions[p]=e.target.value;draftNotice='';draftManager.change();updateComposition();});

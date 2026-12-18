@@ -317,3 +317,55 @@
 #marketing .mh-publication-section{border-top:1px solid var(--mh-line);padding-top:14px}
 #marketing .mh-publication-section h3{font-size:14px;margin:0 0 8px}
 #marketing .mh-hybrid{margin-bottom:4px}
+
+[data-marketing-v2] .mh-head { background:#10243d; color:#fff; padding:clamp(16px,2.5vw,28px); border-radius:14px; }
+[data-marketing-v2] .mh-head h2 { font-size:clamp(24px,3vw,34px); letter-spacing:-.035em; color:inherit; }
+[data-marketing-v2] .mh-head p { color:#e0e8f5; margin:4px 0 0; }
+[data-marketing-v2] .mh-eyebrow { color:#ffd780; }
+.mh-v2-version { display:inline-block; vertical-align:middle; margin-left:6px; padding:3px 7px; border-radius:7px; color:#10243d; background:#ffd780; font-size:.42em; letter-spacing:0; }
+[data-marketing-v2] .mh-head .mh-primary-create { background:#ffd780; color:#10243d; border-color:transparent; font-weight:800; min-height:44px; white-space:nowrap; }
+[data-marketing-v2] .mh-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) auto; gap:8px; padding:0; background:none; overflow:visible; margin:12px 0 18px; }
+[data-marketing-v2] .mh-tabs button { min-width:0; min-height:46px; border:1px solid #dbe3ef; border-radius:10px; background:#fff; color:#10243d; gap:7px; }
+[data-marketing-v2] .mh-tabs button[aria-current="page"] { background:#10243d; color:#ffd780; border-color:#10243d; }
+.mh-v2-overview { display:grid; gap:14px; }
+.mh-v2-kpis,.mh-v2-pair,.mh-v2-google { display:grid; gap:12px; }
+.mh-v2-kpis,.mh-v2-google { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.mh-v2-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.mh-v2-pair-wide { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); }
+.mh-v2-overview .mh-card { min-width:0; padding:14px; border:1px solid #dbe3ef; border-radius:13px; background:#fff; }
+.mh-v2-stat { display:flex; align-items:center; gap:12px; text-align:left; width:100%; color:#10243d; }
+.mh-v2-stat strong,.mh-v2-google strong { display:block; font-size:clamp(18px,2vw,27px); line-height:1.12; }
+.mh-v2-label { font-size:.86rem; font-weight:650; }
+.mh-v2-overview small { display:block; color:#50617a; font-size:.72rem; line-height:1.35; }
+.mh-v2-overview h3 { display:flex; gap:8px; align-items:center; margin:0 0 9px; color:#10243d; font-size:1rem; }
+.mh-v2-overview h3 > svg,.mh-v2-stat > svg,.mh-v2-row > svg { width:21px; height:21px; max-width:21px; color:#a56808; flex:none; }
+.mh-v2-row,.mh-v2-platform { min-height:46px; display:flex; align-items:center; gap:9px; border-top:1px solid #e4e9f1; }
+.mh-v2-row > div,.mh-v2-platform > strong { flex:1; min-width:0; }
+.mh-v2-platform > span:last-child:not(.mh-pill) { text-align:right; font-size:.8rem; }
+.mh-v2-platform .mh-logo { width:25px; height:25px; flex:0 0 25px; }
+.mh-v2-card-top,.mh-v2-card-foot { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.mh-v2-card-foot { justify-content:flex-end; margin-top:8px; }
+.mh-v2-google { text-align:center; margin-top:12px; gap:6px; }
+.mh-v2-google > div { padding:8px 3px; border-left:1px solid #e4e9f1; }
+.mh-v2-google > div:first-child { border-left:0; }
+.mh-v2-chart { display:grid; gap:5px; }
+.mh-v2-chart > div { display:grid; align-items:center; grid-template-columns:43px minmax(0,1fr) 45px; gap:8px; font-size:.8rem; }
+.mh-v2-chart strong { text-align:right; }
+.mh-v2-chart meter { width:100%; height:12px; accent-color:#3166b5; }
+.mh-v2-content-nav { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
+[data-marketing-v2] :focus-visible { outline:2px solid #97600c; outline-offset:2px; }
+@media(max-width:720px) {
+ [data-marketing-v2] .mh-head { padding:13px; }
+ [data-marketing-v2] .mh-head p { font-size:.8rem; }
+ [data-marketing-v2] .mh-tabs { gap:5px; margin:8px 0 12px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+ [data-marketing-v2] .mh-tabs button { flex-direction:column; gap:2px; padding:5px 1px; font-size:.72rem; }
+ [data-marketing-v2] .mh-tabs [data-action="refresh"] { grid-column:1/-1; justify-self:end; flex-direction:row; min-height:32px; padding:4px 9px; }
+ .mh-v2-kpis { grid-template-columns:1fr; gap:6px; }
+ .mh-v2-pair,.mh-v2-pair-wide { grid-template-columns:1fr; }
+ .mh-v2-overview { gap:9px; }
+ .mh-v2-overview .mh-card { padding:10px; }
+ .mh-v2-stat { min-height:54px; }
+ .mh-v2-stat > span { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+ .mh-v2-stat strong { font-size:1.12rem; }
+ .mh-v2-row .mh-btn { min-height:40px; }
+}
