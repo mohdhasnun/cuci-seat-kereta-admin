@@ -440,3 +440,38 @@
  #marketing .mh-v2-content-nav{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  #marketing .mh-v2-content-nav .mh-btn{padding-inline:4px}
 }
+
+#marketing .mh-v2-overview{gap:14px;color:#10243d}
+#marketing .mh-v2-overview .mh-card{border-color:#d9e2ee;box-shadow:0 1px 2px #1429460a}
+#marketing .mh-v2-overview .mh-v2-stat{min-height:86px;gap:11px;padding:12px;text-align:left}
+#marketing .mh-overview-stat-icon,#marketing .mh-overview-action-icon{display:grid;place-items:center;flex:none;background:#fff6e4;color:#96630e;border-radius:10px}
+#marketing .mh-overview-stat-icon{width:40px;height:40px}
+#marketing .mh-overview-action-icon{width:32px;height:32px}
+#marketing .mh-overview-stat-icon svg,#marketing .mh-overview-action-icon svg,#marketing .mh-v2-google svg{width:18px;height:18px;max-width:18px}
+#marketing .mh-overview-stat-body{display:grid;min-width:0;gap:2px}
+#marketing .mh-overview-stat-body strong{font-size:clamp(21px,2vw,30px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.06}
+#marketing .mh-overview-stat-body strong small{display:inline;color:inherit;font-size:.54em;font-weight:650;letter-spacing:0}
+#marketing .mh-overview-stat-body>small{font-size:.72rem}
+#marketing .mh-overview-primary{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+#marketing .mh-overview-primary .mh-card{border-top:2px solid #ead29e}
+#marketing .mh-overview-attention-count{display:inline-grid;place-items:center;min-width:23px;height:21px;padding-inline:5px;border-radius:11px;background:#f8d789;color:#412c06;font-size:.73rem}
+#marketing .mh-overview-action,#marketing .mh-overview-link{min-height:36px;font-size:.76rem;white-space:nowrap}
+#marketing .mh-overview-link svg{width:14px;height:14px;max-width:14px}
+#marketing .mh-v2-google>div{display:grid;justify-items:center;align-content:start;gap:3px;padding:6px 3px}
+#marketing .mh-v2-google svg{color:#90600f}
+#marketing .mh-v2-google strong,#marketing .mh-v2-platform b{font-variant-numeric:tabular-nums}
+#marketing .mh-overview-primary .mh-v2-card-foot{border-top:1px solid #e4e9f1;padding-top:7px;justify-content:space-between}
+#marketing .mh-overview-empty{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:#f4f7fb;color:#50617a;font-size:.8rem}
+#marketing .mh-v2-overview section h3{margin-bottom:8px}
+#marketing .mh-v2-overview .mh-post{padding-block:7px;margin-block:0}
+#marketing .mh-v2-counts .mh-content-counters{margin:0}
+@media(max-width:720px){
+ #marketing .mh-v2-overview{gap:9px}
+ #marketing .mh-overview-primary{grid-template-columns:1fr}
+ #marketing .mh-v2-overview .mh-v2-stat{min-height:54px;padding:7px 10px;gap:9px}
+ #marketing .mh-overview-stat-icon{width:34px;height:34px}
+ #marketing .mh-v2-stat .mh-overview-stat-body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center}
+ #marketing .mh-overview-stat-body .mh-v2-label{grid-column:1/-1}
+ #marketing .mh-overview-stat-body strong{font-size:1.22rem}
+ #marketing .mh-overview-action,#marketing .mh-overview-link{min-height:42px}
+}
