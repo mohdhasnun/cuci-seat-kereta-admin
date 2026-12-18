@@ -112,7 +112,15 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   if(days!==null&&days<=14)return '<div class="mh-note">'+(days<=0?'Token or data-access deadline has passed.':'Renewal due in '+days+' days.')+' Renew privately, then verify the connection. Publishing remains disabled.</div>';
   return '';
  }
- function updateDraftBadge(){const ds=draftManager.state(),count=unfinished().filter(d=>!d.content.plannedAt).length;const badge=root.querySelector('[data-draft-badge]');if(badge){badge.hidden=!ds.loaded;badge.textContent=number(count);badge.setAttribute('aria-label',count+' drafts');}const nav=root.querySelector('.mh-tabs [data-view="calendar"]');if(nav)nav.setAttribute('aria-label','Content'+(ds.loaded?' · '+count+' drafts':''));}
+ function updateDraftBadge(){const ds=draftManager.state(),count=unfinished().filter(d=>!d.content.plannedAt).length;const badge=root.querySelector('[data-draft-badge]');if(badge){badge.hidden=!ds.loaded;badge.textContent=number(count);badge.setAttribute('aria-label',count+' drafts');}const nav=root.querySelector('.mh-tabs [data-view="calendar"]');if(nav)nav.setAttribute('aria-label','Content'+(ds.loaded?' · '+count+' drafts':''));
+  const contentBadge=root.querySelector('[data-content-draft-badge]');
+  if(contentBadge){
+   const verified=ds.loaded&&!ds.listError;
+   contentBadge.hidden=!verified;
+   contentBadge.textContent=verified?number(count):'';
+   contentBadge.closest('button').setAttribute('aria-label',verified?'Drafts · '+count+' drafts':'Drafts');
+  }
+ }
  function attentionBanner(){const ds=draftManager.state();if(!ds.loaded)return '';const summary=draftOverview(unfinished(),[]),total=summary.attention+summary.stale;if(!total)return '';return '<div class="mh-attention-banner '+(summary.stale?'bad':'pending')+'"><span><strong>'+total+' unfinished '+(total===1?'draft needs':'drafts need')+' review</strong><small>'+summary.stale+' stale · '+summary.attention+' need attention</small></span><button class="mh-text-btn" data-attention-review>Review drafts</button></div>';}
  function contentCounters(){const ds=draftManager.state(),counts=draftOverview(unfinished(),posts()),loaded=providers.filter(p=>item(p,'posts').state==='ready').length;return '<div class="mh-content-counters" aria-label="Content status totals"><button data-open-drafts="draft"><strong>'+ (ds.loaded?number(counts.drafts):'—')+'</strong><span>Drafts</span></button><button data-open-drafts="planned"><strong>'+(ds.loaded?number(counts.planned):'—')+'</strong><span>Planned</span></button><button data-open-published><strong>'+(loaded?number(counts.published):'—')+'</strong><span>Published <small>loaded sample · '+loaded+'/3 platforms</small></span></button></div>'+(ds.listError?'<p class="mh-hint">Draft refresh unavailable; any shown totals are from the last loaded list. <button class="mh-text-btn" data-action="reload-drafts">Retry</button></p>':'');}
  function dashboard(){
@@ -233,9 +241,10 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
    const nav=document.createElement('nav');
    nav.className='mh-v2-content-nav';
    nav.setAttribute('aria-label','Content views');
-   for(const [id,label] of [['create','Quick Post'],['drafts','Drafts'],['calendar','Planner']]){
+   for(const [id,label,glyph] of [['create','Quick Post','square-pen'],['drafts','Drafts','files'],['calendar','Planner','calendar-days']]){
     const button=document.createElement('button');button.type='button';button.className='mh-btn';button.dataset.view=id;
-    button.setAttribute('aria-current',view===id?'page':'false');button.textContent=label;nav.append(button);
+    button.setAttribute('aria-current',view===id?'page':'false');button.innerHTML=icon(glyph)+'<span>'+label+'</span>'+(id==='drafts'?'<span class="mh-content-draft-badge" data-content-draft-badge hidden aria-hidden="true"></span>':'');
+    nav.append(button);
    }
    main.prepend(nav);
   }
