@@ -41,9 +41,9 @@ export function createHybridStudio({root,auth,getDraft,getCaption,getPlatform,ge
   const m=slot(),host=root.querySelector('#mh-hybrid'),consentHost=root.querySelector('#mh-quick-consent');
   if(!host||!consentHost)return;
   const image=m?.source.type.startsWith('image/');
-  host.innerHTML=(m?'<div class="mh-quick-original">'+(image?'<img alt="Pratonton foto pilihan" src="'+esc(m.url)+'">':'<video controls playsinline preload="metadata" src="'+esc(m.url)+'"></video>')+'</div>':'')
-   +'<label class="mh-quick-pick'+(m?' has-media':'')+'"><strong>'+ (m?'Tukar media':'+ Tambah foto atau video')+'</strong>'+(m?'':'<small>Fail asal kekal pada peranti</small>')+'<input type="file" accept="image/*,video/*" data-hybrid-file aria-label="'+(m?'Tukar media':'Tambah foto atau video')+'"></label>'
-   +(m?'<small>'+esc(m.source.name)+' · '+(m.source.size/1e6).toFixed(2)+' MB</small>':'');
+  host.innerHTML=(m?'<figure class="mh-quick-original">'+(image?'<img alt="Pratonton foto pilihan" src="'+esc(m.url)+'">':'<video controls playsinline preload="metadata" src="'+esc(m.url)+'"></video>')+'<figcaption>'+esc(m.source.name)+' · '+(m.source.size/1e6).toFixed(2)+' MB</figcaption></figure>':'')
+   +'<label class="mh-quick-pick'+(m?' has-media':'')+'">'+(m?'':'<span class="mh-quick-pick-icon" aria-hidden="true">+</span>')+'<strong>'+ (m?'Tukar media':'Tambah foto atau video')+'</strong>'+(m?'':'<small>Fail asal kekal pada peranti</small>')+'<input type="file" accept="image/*,video/*" data-hybrid-file aria-label="'+(m?'Tukar media':'Tambah foto atau video')+'"></label>'
+   ;
   consentHost.innerHTML='<label class="mh-quick-consent"><span>Kebenaran pemasaran'+(m?' · Wajib':'')+'</span><select data-hybrid-consent '+(m?'required':'disabled')+'><option value="">Pilih kebenaran</option><option value="customer_permission" '+(m?.consent==='customer_permission'?'selected':'')+'>Pelanggan beri izin</option><option value="business_owned" '+(m?.consent==='business_owned'?'selected':'')+'>Media milik perniagaan</option></select></label>';
   const options=root.querySelector('#mh-quick-media-options');
   if(options)options.innerHTML=m?'<div class="mh-actions"><button type="button" class="mh-btn" data-hybrid-remove>Buang media</button>'+(image?'<button type="button" class="mh-btn" data-hybrid-optimize>Sediakan foto dioptimumkan</button>':'')+'</div>'+(m.optimized?'<label><input type="checkbox" data-hybrid-optimized '+(m.active!==m.source?'checked':'')+'> Guna versi dioptimumkan · fail asal disimpan pada peranti</label>':''):'';
@@ -55,7 +55,7 @@ export function createHybridStudio({root,auth,getDraft,getCaption,getPlatform,ge
   if(!region)return;
   fallback={id:getDraft().id,platform};
   region.hidden=false;
-  region.innerHTML='<p class="mh-hint">Buka '+names[platform]+', pilih fail asal pada peranti jika ada, kemudian tampal kapsyen.</p><label for="mh-manual-caption">Kapsyen '+names[platform]+'</label><textarea id="mh-manual-caption" readonly>'+esc(getCaption(platform))+'</textarea><button type="button" class="mh-btn" data-hybrid-copy="'+platform+'">Salin kapsyen</button>';
+  region.innerHTML='<p class="mh-hint">Buka '+names[platform]+', pilih fail asal pada peranti jika ada, kemudian tampal caption.</p><label for="mh-manual-caption">Caption '+names[platform]+'</label><textarea id="mh-manual-caption" readonly>'+esc(getCaption(platform))+'</textarea><button type="button" class="mh-btn" data-hybrid-copy="'+platform+'">Salin caption</button>';
  }
  async function quickClick(button){
   const p=button.dataset.hybridShare||button.dataset.hybridFresh||button.dataset.hybridCopy;
@@ -65,7 +65,7 @@ export function createHybridStudio({root,auth,getDraft,getCaption,getPlatform,ge
   }
   if(!Object.hasOwn(names,p))return false;
   if(busy())return true;
-  if(Array.from(getCaption(p)).length>draftLimits[p]){textState('Kapsyen '+names[p]+' melebihi '+draftLimits[p]+' aksara.');return true;}
+  if(Array.from(getCaption(p)).length>draftLimits[p]){textState('Caption '+names[p]+' melebihi '+draftLimits[p]+' aksara.');return true;}
   const m=slot();
   if(m&&(!m.readable||!m.consent)){
    textState(!m.readable?'Fail tidak boleh dibaca. Pilih semula fail asal.':'Pilih kebenaran pemasaran sebelum berkongsi.');
@@ -73,8 +73,8 @@ export function createHybridStudio({root,auth,getDraft,getCaption,getPlatform,ge
    return true;
   }
   if(button.dataset.hybridCopy){
-   try{await navigator.clipboard.writeText(getCaption(p));textState('Kapsyen disalin. Tampal dalam '+names[p]+'.');}
-   catch{const field=root.querySelector('#mh-manual-caption');field?.focus();field?.select();textState('Salin kapsyen yang dipilih secara manual.');}
+   try{await navigator.clipboard.writeText(getCaption(p));textState('Caption disalin. Tampal dalam '+names[p]+'.');}
+   catch{const field=root.querySelector('#mh-manual-caption');field?.focus();field?.select();textState('Salin caption yang dipilih secara manual.');}
    return true;
   }
   const fresh=button.hasAttribute('data-hybrid-fresh');
@@ -90,7 +90,7 @@ export function createHybridStudio({root,auth,getDraft,getCaption,getPlatform,ge
   if(handedOff){
    afterShare={id:getDraft().id,platform:p};
    textState('Selesaikan perkongsian dalam '+names[p]+'. Rekod penerbitan hanya jika sudah diterbitkan.');
-  }else if(state.needsGesture)textState('Kapsyen disalin. Ketik Kongsi sekarang.');
+  }else if(state.needsGesture)textState('Caption disalin. Ketik Kongsi sekarang.');
   else if(state.message.startsWith('Share cancelled'))textState('Perkongsian dibatalkan.');
   else if(state.message.startsWith('Original file access'))textState('Akses fail terputus. Pilih semula fail asal.');
   else{showQuickManual(p);textState('Perkongsian terus tidak berjaya. Teruskan secara manual.');}

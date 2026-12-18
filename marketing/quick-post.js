@@ -5,10 +5,10 @@ export function renderQuickPost({caption,overrides,plannedTime,escape,logo,names
  const [date='',time='']=plannedTime.split('T');
  return '<section class="mh-card mh-quick-post"><div class="mh-quick-title"><button class="mh-btn mh-quick-back" type="button" data-view="dashboard" aria-label="Kembali ke Overview">‹</button><h3>Quick Post</h3></div><form class="mh-form mh-quick-form">'
   +'<div id="mh-hybrid" class="mh-quick-media"></div>'
-  +'<label for="mh-caption">Kapsyen</label><textarea id="mh-caption" data-caption-editor="shared" maxlength="10000" placeholder="Tulis kapsyen…">'+escape(caption)+'</textarea>'
+  +'<label for="mh-caption">Caption</label><textarea id="mh-caption" data-caption-editor="shared" maxlength="10000" placeholder="Tulis caption…">'+escape(caption)+'</textarea>'
   +'<small class="mh-quick-count" data-caption-count="shared">'+captionCount(caption)+' aksara</small>'
   +'<details id="mh-quick-overrides"'+(overridesOpen?' open':'')+'><summary>+ Caption berasingan</summary><div class="mh-quick-fields">'
-  +platforms.map(p=>'<label for="mh-caption-'+p+'"><span>'+logo(p)+names[p]+'</span><textarea id="mh-caption-'+p+'" data-caption-editor="'+p+'" maxlength="10000" placeholder="Guna kapsyen utama">'+escape(overrides[p]??'')+'</textarea><small data-caption-count="'+p+'">'+captionCount(overrides[p]??caption)+' / '+limits[p]+' aksara</small></label>').join('')
+  +platforms.map(p=>'<label for="mh-caption-'+p+'"><span>'+logo(p)+names[p]+'</span><textarea id="mh-caption-'+p+'" data-caption-editor="'+p+'" maxlength="10000" placeholder="Guna caption utama">'+escape(overrides[p]??'')+'</textarea><small data-caption-count="'+p+'">'+captionCount(overrides[p]??caption)+' / '+limits[p]+' aksara</small></label>').join('')
   +'</div></details>'
   +'<div id="mh-quick-consent"></div>'
   +'<div class="mh-quick-share" aria-label="Kongsi ke platform">'+platforms.map(p=>'<button type="button" class="mh-quick-share-btn '+p+'" data-hybrid-share="'+p+'">'+logo(p)+'<strong>'+names[p]+'</strong><span>'+quickShareLabels[p]+'</span></button>').join('')+'</div>'

@@ -419,3 +419,24 @@
  #marketing .mh-quick-consent{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
  #marketing .mh-quick-consent select{margin:0}
 }
+#marketing .mh-quick-post{max-width:760px}
+#marketing .mh-quick-pick:not(.has-media){display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px}
+#marketing .mh-quick-pick-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e9eff8;color:#15263e;font-size:23px;line-height:1}
+#marketing .mh-quick-pick small{display:block;color:#50617a}
+#marketing .mh-quick-original{margin:0;padding:7px;border:1px solid #dbe3ef;border-radius:11px;background:#f5f7fb}
+#marketing .mh-quick-original figcaption{padding:4px 4px 0;color:#50617a;font-size:.76rem;overflow-wrap:anywhere}
+#marketing .mh-quick-original :is(img,video){background:#eef2f7}
+#marketing .mh-quick-form textarea[data-caption-editor]{box-sizing:border-box;min-height:72px;max-height:184px;margin-top:0;overflow-y:auto;resize:none}
+#marketing .mh-quick-fields textarea[data-caption-editor]{min-height:58px}
+#marketing .mh-v2-content-nav{gap:5px;padding:4px;background:#edf1f7;border:1px solid #dce4ee;border-radius:11px;width:max-content;max-width:100%}
+#marketing .mh-v2-content-nav .mh-btn{min-height:40px;background:transparent;border:1px solid transparent}
+#marketing .mh-v2-content-nav .mh-btn[aria-current="page"]{background:#10243d;color:#ffd780;border-color:#10243d;font-weight:800;box-shadow:0 1px 3px #10243d26}
+#marketing .mh-tabs .mh-refresh-icon{width:42px;min-height:42px;padding:6px;align-self:center;justify-self:end}
+#marketing .mh-tabs .mh-refresh-icon svg{width:17px;height:17px;max-width:17px}
+@media(max-width:720px){
+ #marketing .mh-tabs{grid-template-columns:repeat(4,minmax(0,1fr)) 35px}
+ #marketing .mh-tabs .mh-refresh-icon{grid-column:auto;width:34px;min-height:42px;padding:4px}
+ #marketing .mh-quick-pick:not(.has-media){min-height:104px}
+ #marketing .mh-v2-content-nav{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #marketing .mh-v2-content-nav .mh-btn{padding-inline:4px}
+}

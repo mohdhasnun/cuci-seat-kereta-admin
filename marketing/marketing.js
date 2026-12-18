@@ -41,7 +41,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  },onChange:()=>{updateDraftStatus();updateDraftBadge();if(['calendar','dashboard','drafts'].includes(view))render();}});
  const compactScreen=window.matchMedia('(max-width:720px)');
  const shortLabels={dashboard:'Overview',calendar:'Content',create:'Create Post',media:'Media',analytics:'Analytics',comments:'Inbox',connections:'Connections'};
- root.innerHTML='<header class="mh-head"><div><span class="mh-eyebrow">CSK Admin</span><h2>Marketing Hub <span class="mh-v2-version">v2.0</span></h2><p>Less Work. Better Insights.</p></div><button class="mh-btn mh-primary-create" data-view="create">'+icon('plus')+'Quick Post</button></header><nav class="mh-tabs" aria-label="Marketing sections">'+tabs.filter(t=>['dashboard','calendar','analytics','comments'].includes(t[0])).map(t=>'<button type="button" data-view="'+t[0]+'" aria-label="'+t[1]+'" title="'+t[1]+'">'+icon(t[2])+'<span>'+shortLabels[t[0]]+'</span>'+ (t[0]==='calendar'?'<span class="mh-draft-badge" data-draft-badge hidden></span>':'')+'</button>').join('')+'<button type="button" data-action="refresh" aria-label="Refresh current marketing data" title="Reload the current section">'+icon('refresh-cw')+'<span>Refresh</span></button></nav><div id="mh-content" tabindex="-1"></div><p class="mh-footer">'+(hybridEnabled?'Native handoff · Confirm publication manually · Automated publishing unavailable':'Draft planning · Live publishing, automated scheduling & moderation unavailable')+'</p><button type="button" class="mh-btn mh-mobile-create" data-view="create">'+icon('plus')+'Quick Post</button><div id="mh-save-toast" class="mh-save-toast" role="status" aria-live="polite" hidden></div>';
+ root.innerHTML='<header class="mh-head"><div><span class="mh-eyebrow">CSK Admin</span><h2>Marketing Hub <span class="mh-v2-version">v2.0</span></h2><p>Less Work. Better Insights.</p></div><button class="mh-btn mh-primary-create" data-view="create">'+icon('plus')+'Quick Post</button></header><nav class="mh-tabs" aria-label="Marketing sections">'+tabs.filter(t=>['dashboard','calendar','analytics','comments'].includes(t[0])).map(t=>'<button type="button" data-view="'+t[0]+'" aria-label="'+t[1]+'" title="'+t[1]+'">'+icon(t[2])+'<span>'+shortLabels[t[0]]+'</span>'+ (t[0]==='calendar'?'<span class="mh-draft-badge" data-draft-badge hidden></span>':'')+'</button>').join('')+'<button type="button" class="mh-refresh-icon" data-action="refresh" aria-label="Refresh current marketing data" title="Refresh">'+icon('refresh-cw')+'</button></nav><div id="mh-content" tabindex="-1"></div><p class="mh-footer">'+(hybridEnabled?'Native handoff · Confirm publication manually · Automated publishing unavailable':'Draft planning · Live publishing, automated scheduling & moderation unavailable')+'</p><button type="button" class="mh-btn mh-mobile-create" data-view="create">'+icon('plus')+'Quick Post</button><div id="mh-save-toast" class="mh-save-toast" role="status" aria-live="polite" hidden></div>';
  if(gbpOnly){
   for(const button of root.querySelectorAll('[data-view]')){
    if(!['dashboard','analytics','comments','connections'].includes(button.dataset.view))button.remove();
@@ -150,7 +150,15 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   const reactions='<div class="mh-preview-reactions" aria-hidden="true">♡ <span>Comment</span><span>Share</span></div>';
   return '<div class="mh-preview-tabs" aria-label="Preview platform">'+[...selected].map(x=>'<button id="mh-preview-'+x+'" data-preview-platform="'+x+'" aria-pressed="'+(x===p)+'">'+logo(x)+'<span>'+names[x]+'</span></button>').join('')+'</div><div class="mh-social-preview '+p+'">'+identity+(p==='instagram'?media+reactions+copy:copy+media+reactions)+'</div><p class="mh-hint mh-preview-count" aria-live="polite">'+names[p]+' · '+captionCount(text)+' characters</p>';
  }
+ function sizeQuickCaptions(){
+  for(const field of root.querySelectorAll('.mh-quick-form textarea[data-caption-editor]')){
+   field.style.height='auto';
+   const style=getComputedStyle(field),height=field.scrollHeight+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth);
+   field.style.height=Math.min(height,parseFloat(style.maxHeight))+'px';
+  }
+ }
  function updateComposition(){
+  if(hybridEnabled)sizeQuickCaptions();
   const focus=document.activeElement?.id;
   root.querySelectorAll('[data-caption-count]').forEach(el=>{const p=el.dataset.captionCount;const count=captionCount(p==='shared'?caption:draftText(p));el.textContent=hybridEnabled?(p==='shared'?count+' aksara':count+' / '+draftLimits[p]+' aksara'):count+' characters';});
   const host=root.querySelector('#mh-preview-host');if(host)host.innerHTML=previewContent();if(window.lucide)window.lucide.createIcons();
@@ -232,7 +240,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   }
   updateDraftBadge();
   if(window.lucide)window.lucide.createIcons();
-  if(view==='create'&&hybridEnabled){hybrid.attach();updateDraftStatus();}
+  if(view==='create'&&hybridEnabled){hybrid.attach();sizeQuickCaptions();updateDraftStatus();}
   else if(view==='create'){updateDraftStatus();}
   mobileDock.update();
   if(focus&&root.querySelector('#'+CSS.escape(focus)))root.querySelector('#'+CSS.escape(focus)).focus({preventScroll:true});
@@ -272,7 +280,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   if(action==='prev-month'||action==='next-month'){month=new Date(month.getFullYear(),month.getMonth()+(action==='next-month'?1:-1),1);selectedDay=null;render();}
   if(action==='reviews'||action==='comments'){reviews=action==='reviews';if(view!=='comments')navigate('comments');else{render();load();}}
  });
- root.addEventListener('toggle',e=>{if(e.target.id==='mh-quick-options')quickOptionsOpen=e.target.open;if(e.target.id==='mh-quick-overrides')quickOverridesOpen=e.target.open;},true);
+ root.addEventListener('toggle',e=>{if(e.target.id==='mh-quick-options')quickOptionsOpen=e.target.open;if(e.target.id==='mh-quick-overrides'){quickOverridesOpen=e.target.open;if(e.target.open)sizeQuickCaptions();}},true);
  root.addEventListener('submit',e=>{if(e.target.matches('.mh-form'))e.preventDefault();});
  root.addEventListener('input',e=>{const p=e.target.dataset.captionEditor;if(!p)return;if(p==='shared')caption=e.target.value;else if(providers.includes(p)){if(hybridEnabled){if(e.target.value)quickOverrides[p]=e.target.value;else delete quickOverrides[p];}else captions[p]=e.target.value;}draftNotice='';draftManager.change();updateComposition();});
  root.addEventListener('change',e=>{if(hybridEnabled&&e.target.matches('[data-hybrid-file],[data-hybrid-consent],[data-hybrid-optimized]')){hybrid.change(e.target);return;}if(e.target.hasAttribute('data-draft-list-status')){draftListStatus=e.target.value;render();return;}if(e.target.hasAttribute('data-publishing-option')){publishingOption=e.target.value;if(publishingOption==='draft'&&plannedTime){plannedTime='';draftManager.change();}draftNotice='';render();return;}if(e.target.id==='mh-plan-date'||e.target.id==='mh-plan-time'){const day=root.querySelector('#mh-plan-date').value,time=root.querySelector('#mh-plan-time').value;plannedTime=day||time?day+'T'+time:'';if(hybridEnabled)publishingOption=plannedTime?'later':'draft';draftNotice='';draftManager.change();return;}const f=e.target.dataset.draftFilter;if(f){if(f==='platform')filterPlatform=e.target.value;if(f==='status')filterStatus=e.target.value;if(f==='from')filterFrom=e.target.value;if(f==='to')filterTo=e.target.value;selectedDay=null;render();return;}const p=e.target.dataset.platform;if(providers.includes(p)){e.target.checked?selected.add(p):selected.delete(p);draftManager.change();render();}});
