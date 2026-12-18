@@ -530,3 +530,29 @@
  #marketing .mh-analytics-panel{padding:10px}
  #marketing .mh-analytics-kpi{padding:6px}
 }
+
+#marketing .mh-inbox-v2{display:grid;gap:10px;color:#10243d}
+#marketing .mh-inbox-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 14px;background:#fff;border:1px solid #dce4ef;border-radius:12px}
+#marketing .mh-inbox-heading h3,#marketing .mh-inbox-heading p{margin:0}
+#marketing .mh-inbox-heading p,#marketing .mh-inbox-card small{color:#50617a;font-size:.75rem}
+#marketing .mh-inbox-filters{display:flex;gap:5px;flex-wrap:wrap}
+#marketing .mh-inbox-filters .mh-btn,#marketing .mh-inbox-source{min-height:44px;padding:5px 8px;font-size:.75rem;white-space:nowrap}
+#marketing .mh-inbox-filters .mh-btn[aria-pressed=true]{background:#10243d;border-color:#10243d;color:#ffd780;font-weight:800}
+#marketing .mh-inbox-filters .mh-logo{width:19px;height:19px;flex:0 0 19px}
+#marketing .mh-inbox-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#marketing .mh-inbox-card{min-width:0;padding:10px 12px;background:#fff;border:1px solid #dce4ef;border-radius:10px}
+#marketing .mh-inbox-card.mh-inbox-attention{border-inline-start:3px solid #bf8623}
+#marketing .mh-inbox-card header,#marketing .mh-inbox-card footer{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#marketing .mh-inbox-card header>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#marketing .mh-inbox-card header small{display:block}
+#marketing .mh-inbox-card p{margin:8px 0;font-size:.86rem;overflow-wrap:anywhere;white-space:pre-wrap}
+#marketing .mh-inbox-card footer{justify-content:space-between}
+#marketing .mh-inbox-rating,#marketing .mh-inbox-priority{display:inline-flex;align-items:center;gap:5px;background:#fff3d9;color:#72500d;font-weight:750;font-size:.77rem;border-radius:7px;padding:4px 7px}
+#marketing .mh-inbox-rating svg,#marketing .mh-inbox-priority svg,#marketing .mh-inbox-source svg{width:14px;height:14px}
+#marketing .mh-inbox-priority{justify-self:start;margin:0}
+#marketing .mh-inbox-empty,#marketing .mh-inbox-notices{margin:0;padding:9px 12px;background:#f4f7fb;border-radius:8px;color:#50617a;font-size:.81rem}
+#marketing .mh-inbox-notices{list-style:none;display:flex;flex-wrap:wrap;gap:6px 13px}
+@media(max-width:720px){
+ #marketing .mh-inbox-list{grid-template-columns:1fr}
+ #marketing .mh-inbox-heading,#marketing .mh-inbox-card{padding:9px 10px}
+}
