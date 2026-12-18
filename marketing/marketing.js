@@ -1,3 +1,4 @@
+import {renderQuickPost} from './quick-post.js';
 import {renderOverview} from './overview-v2.js';
 import {mountMobileDock} from './mobile-dock.js';
 import {createHybridStudio} from './hybrid-studio.js';
@@ -31,8 +32,11 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  if(root.dataset.mounted)return;root.dataset.mounted='true';
  root.dataset.marketingV2='';
  const api=createMarketingApi(auth,apiBase),googleApi=createMarketingApi(auth,gbpApiBase),cache=new Map();let view='dashboard',caption='',selected=new Set(['facebook','instagram','threads']),inbox='all',reviews=false,month=new Date(Number(dayKey(new Date()).slice(0,4)),Number(dayKey(new Date()).slice(5,7))-1,1),queue=Promise.resolve(),generation=0,captionMode='shared',captions={facebook:'',instagram:'',threads:''},perInitialized=false,previewPlatform='facebook',calendarChoice=null,selectedDay=null;
+ let quickOverrides={},quickOptionsOpen=false,quickOverridesOpen=false;
+ const effectiveOverrides=()=>hybridEnabled?quickOverrides:captionMode==='platform'?captions:{};
  let plannedTime='',publishingOption='draft',toastTimer,lastToastSequence=0,draftNotice='',filterPlatform='all',filterStatus='all',filterFrom='',filterTo='',attentionFilter='all',draftListStatus='all';
- const draftManager=createDraftManager({api:createDraftApi(auth,apiBase),uid:()=>auth.currentUser?.uid,getContent:()=>({caption,overrides:captionMode==='platform'?{...captions}:{},platforms:[...selected],plannedAt:plannedValue()}),onOpen:content=>{
+ const draftManager=createDraftManager({api:createDraftApi(auth,apiBase),uid:()=>auth.currentUser?.uid,getContent:()=>({caption,overrides:{...effectiveOverrides()},platforms:[...selected],plannedAt:plannedValue()}),onOpen:content=>{
+  quickOverrides={...content.overrides};quickOptionsOpen=false;quickOverridesOpen=false;
   caption=content.caption;captions=Object.fromEntries(providers.map(p=>[p,content.overrides[p]??caption]));captionMode=Object.keys(content.overrides).length?'platform':'shared';perInitialized=captionMode==='platform';selected=new Set(content.platforms);plannedTime=plannedLocal(content.plannedAt);publishingOption=content.plannedAt?'later':'draft';draftNotice='';clearTimeout(toastTimer);root.querySelector('#mh-save-toast')?.setAttribute('hidden','');
  },onChange:()=>{updateDraftStatus();updateDraftBadge();if(['calendar','dashboard','drafts'].includes(view))render();}});
  const compactScreen=window.matchMedia('(max-width:720px)');
@@ -49,17 +53,17 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  const main=root.querySelector('#mh-content'),mobileDock=mountMobileDock(root);
  let hybrid;const publications=hybridEnabled?createPublicationManager({auth,base:apiBase,onChange:()=>{updateDraftBadge();if(view==='create')hybrid?.status();else if(['calendar','dashboard','drafts'].includes(view))render();}}):null;
  const unfinished=()=>hybridEnabled?outstandingDrafts(draftManager.state().list,publications.state().list):draftManager.state().list;
- if(hybridEnabled)hybrid=createHybridStudio({root,auth,getDraft:()=>draftManager.state(),getCaption:draftText,getPlatform:()=>previewPlatform,getPlatforms:()=>[...selected],ensureSaved:async()=>{const d=draftManager.state();if(d.saving){draftNotice='Wait for the current draft save, then confirm.';updateDraftStatus();return false;}if(d.dirty||!d.version)return draftManager.save();return true;},reloadDraft:async()=>{await draftManager.reload();render();},publications});
+ if(hybridEnabled)hybrid=createHybridStudio({root,auth,getDraft:()=>draftManager.state(),getCaption:draftText,getPlatform:()=>previewPlatform,getPlatforms:()=>[...selected],quick:true,enablePlatform:p=>{if(!selected.has(p)){selected.add(p);draftManager.change();}},ensureSaved:async()=>{const d=draftManager.state();if(d.saving){draftNotice='Wait for the current draft save, then confirm.';updateDraftStatus();return false;}if(d.dirty||!d.version)return draftManager.save();return true;},reloadDraft:async()=>{await draftManager.reload();render();},publications});
  let staleTimer, googleQueue=Promise.resolve();
  const item=(p,r)=>cache.get(p+'/'+r)||{state:'idle'};
  function fetchData(p,r,force=false){
   const key=p+'/'+r,previous=cache.get(key);if(previous?.state==='loading'||(!force&&previous?.state==='ready'&&Date.now()-previous.at<120000))return;
-  const entry={state:'loading'};cache.set(key,entry);render();const session=generation;
+  const entry={state:'loading'};cache.set(key,entry);if(view!=='create')render();const session=generation;
   const request=(p==='google'?googleQueue:queue).catch(()=>{}).then(async()=>{
    if(session!==generation)return;
    try{const data=await (p==='google'?googleApi:api)(p,r,AbortSignal.timeout(45000));if(session===generation)cache.set(key,{state:'ready',data,at:Date.now()});}
    catch(e){if(session===generation)cache.set(key,{state:'error',error:e.message||'Data unavailable.'});}
-   if(session===generation)render();
+   if(session===generation&&view!=='create')render();
   });
   if(p==='google')googleQueue=request;else queue=request;
  }
@@ -134,8 +138,8 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  }
  function postRow(p){if(p.manual)return '<article class="mh-post"><div>'+logo(p.platform)+'</div><div><strong>'+names[p.platform]+'</strong><span class="mh-pill good">Published — owner reported</span><p class="mh-hint">'+date(p.publishedAt)+'</p><p>'+escape(p.text)+'</p><button class="mh-btn" data-draft-edit="'+p.draftId+'">Open draft</button>'+(safeLink(p.url)?'<a href="'+safeLink(p.url)+'" target="_blank" rel="noopener noreferrer">View reported post</a>':'<small>Post link not supplied; matching to API posts is unverified.</small>')+'</div></article>';return '<article class="mh-post"><div>'+logo(p.platform)+'</div><div><div class="mh-post-meta"><strong>'+escape(names[p.platform])+'</strong><span class="mh-pill good">Published</span><time class="mh-hint">'+date(p.publishedAt)+'</time></div><p class="mh-post-caption">'+escape(p.text||'No caption returned.')+'</p>'+(captionCount(p.text)>160?'<details class="mh-caption-expand"><summary>Full caption</summary><p>'+escape(p.text)+'</p></details>':'')+(safeLink(p.url)?'<a href="'+safeLink(p.url)+'" target="_blank" rel="noopener noreferrer">Open original ↗</a>':'')+'</div></article>';}
  
- function draftText(p){return captionMode==='shared'?caption:captions[p];}
- function resetComposer(){caption='';captionMode='shared';captions={facebook:'',instagram:'',threads:''};perInitialized=false;previewPlatform='facebook';selected=new Set(providers);}
+ function draftText(p){return hybridEnabled?(quickOverrides[p]??caption):captionMode==='shared'?caption:captions[p];}
+ function resetComposer(){quickOverrides={};quickOptionsOpen=false;quickOverridesOpen=false;caption='';captionMode='shared';captions={facebook:'',instagram:'',threads:''};perInitialized=false;previewPlatform='facebook';selected=new Set(providers);}
  function previewContent(){
   if(!selected.size)return empty('Select a destination','Choose Facebook, Instagram or Threads to preview your own caption.');
   if(!selected.has(previewPlatform))previewPlatform=[...selected][0];
@@ -148,11 +152,12 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  }
  function updateComposition(){
   const focus=document.activeElement?.id;
-  root.querySelectorAll('[data-caption-count]').forEach(el=>{const p=el.dataset.captionCount;el.textContent=captionCount(p==='shared'?caption:captions[p])+' characters';});
+  root.querySelectorAll('[data-caption-count]').forEach(el=>{const p=el.dataset.captionCount;const count=captionCount(p==='shared'?caption:draftText(p));el.textContent=hybridEnabled?(p==='shared'?count+' aksara':count+' / '+draftLimits[p]+' aksara'):count+' characters';});
   const host=root.querySelector('#mh-preview-host');if(host)host.innerHTML=previewContent();if(window.lucide)window.lucide.createIcons();
   if(hybridEnabled)hybrid.captionChanged();if(focus?.startsWith('mh-preview-'))root.querySelector('#'+CSS.escape(focus))?.focus({preventScroll:true});
  }
  function create(){
+  if(hybridEnabled)return renderQuickPost({caption,overrides:quickOverrides,plannedTime,escape,logo,names,limits:draftLimits,captionCount,optionsOpen:quickOptionsOpen,overridesOpen:quickOverridesOpen});
   return '<div class="mh-grid mh-composer"><section class="mh-card"><div class="mh-toolbar"><h3>Create Post</h3><span id="mh-save-state" class="mh-pill pending" role="status" aria-live="polite">'+draftManager.state().status+'</span></div><p class="mh-hint" id="mh-draft-note">Drafts are saved privately to your owner account. Planned dates are reminders, not automatic publishing.</p><form class="mh-form"><fieldset class="mh-destinations"><legend>Destinations</legend><div class="mh-checks">'+providers.map(p=>'<label><input id="mh-destination-'+p+'" type="checkbox" data-platform="'+p+'" '+(selected.has(p)?'checked':'')+'>'+logo(p)+'<span>'+names[p]+'</span></label>').join('')+'<label class="is-disabled"><input type="checkbox" disabled>'+logo('google')+'<span>Google <small>Pending</small></span></label></div></fieldset><div><strong>Main caption</strong>'+'<label class="mh-sr-only" for="mh-caption">Shared caption</label><textarea id="mh-caption" data-caption-editor="shared" maxlength="10000" placeholder="Write a caption for your selected destinations…">'+escape(caption)+'</textarea><small class="mh-hint" data-caption-count="shared">'+captionCount(caption)+' characters</small>'+'<div class="mh-caption-overrides"><h4>Platform-specific captions <small>(optional)</small></h4><div class="mh-toolbar mh-caption-toolbar"><strong>Caption</strong><div class="mh-segment" aria-label="Caption layout"><button id="mh-mode-shared" type="button" data-caption-mode="shared" aria-pressed="'+(captionMode==='shared')+'">Shared</button><button id="mh-mode-platform" type="button" data-caption-mode="platform" aria-pressed="'+(captionMode==='platform')+'">Per platform</button></div></div>'+(captionMode==='platform'?providers.filter(p=>selected.has(p)).map(p=>'<label class="mh-platform-caption" for="mh-caption-'+p+'"><span>'+logo(p)+names[p]+'</span><textarea id="mh-caption-'+p+'" data-caption-editor="'+p+'" maxlength="10000" placeholder="Write your '+names[p]+' caption…">'+escape(captions[p])+'</textarea><small class="mh-hint" data-caption-count="'+p+'">'+captionCount(captions[p])+' characters</small></label>').join('')||empty('No destinations selected','Choose a platform above to edit its caption.'):'<p class="mh-hint">Using the main caption for all selected platforms.</p>')+'</div><p class="mh-hint">Draft limits: Facebook 5,000 (editorial cap), Instagram 2,200, Threads 500 characters. Live publishing remains unavailable.</p></div><div class="mh-dropzone" role="group" aria-label="Media upload unavailable" aria-disabled="true">'+icon('image-plus')+'<div><strong>Add images or video</strong><small>Uploads are not enabled in this phase</small></div><button type="button" class="mh-btn" disabled>Upload</button></div><fieldset class="mh-publishing-options"><legend>Publishing options</legend><label class="is-disabled"><input type="radio" name="mh-publishing-option" value="now" disabled aria-describedby="mh-publish-help">Publish Now <small>Unavailable</small></label><label><input type="radio" name="mh-publishing-option" data-publishing-option value="later" '+(publishingOption==='later'?'checked':'')+'>Schedule for Later <small>Plan only</small></label><label><input type="radio" name="mh-publishing-option" data-publishing-option value="draft" '+(publishingOption==='draft'?'checked':'')+'>Save as Draft</label><p id="mh-publish-help" class="mh-hint">Publish Now and automated scheduling are disabled until their backend is implemented. A planned time saves a reminder only; it never publishes.</p>'+(publishingOption==='later'?'<div class="mh-plan-fields"><label for="mh-plan-date">Planned date (Malaysia)<input id="mh-plan-date" type="date" min="2000-01-01" max="2100-12-31" value="'+escape(plannedTime.split('T')[0]||'')+'" aria-describedby="mh-publish-help"></label><label for="mh-plan-time">Planned time (MYT)<input id="mh-plan-time" type="time" value="'+escape(plannedTime.split('T')[1]||'')+'" aria-describedby="mh-publish-help"></label></div>':'')+'</fieldset></form></section><aside class="mh-card mh-preview-panel"><div class="mh-toolbar"><h3>Platform preview</h3></div><p class="mh-hint">Illustrative layout, not an exact platform rendering.</p><div id="mh-preview-host">'+previewContent()+'</div></aside><div id="mh-draft-alert" class="mh-note mh-draft-alert" hidden></div><div class="mh-compose-actions"><div class="mh-save-feedback"><span id="mh-save-compact" class="mh-save-compact" role="status" aria-live="polite"></span><span id="mh-save-detail" class="mh-hint" aria-live="polite"></span><time id="mh-last-saved" class="mh-hint"></time><button type="button" class="mh-btn" data-action="retry-save" hidden>Retry save</button></div><div class="mh-actions"><button type="button" class="mh-btn" data-action="save-draft">Save draft</button><button type="button" class="mh-btn" data-action="copy-caption">Copy caption</button><button type="button" class="mh-btn" disabled>Schedule</button><button type="button" class="mh-btn primary" disabled>Publish</button></div></div></div>'+'<section class="mh-card mh-draft-library"><div class="mh-toolbar"><h3>Saved drafts</h3><div class="mh-actions"><button class="mh-btn" data-draft-new>New draft</button><button class="mh-btn" data-action="reload-drafts">Refresh drafts</button></div></div><div id="mh-draft-library">'+draftLibrary()+'</div></section>';
  }
  
@@ -161,15 +166,15 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  function updateDraftStatus(){
   const ds=draftManager.state(),status=root.querySelector('#mh-save-state'),detail=root.querySelector('#mh-save-detail'),alert=root.querySelector('#mh-draft-alert'),library=root.querySelector('#mh-draft-library');
   if(status){status.textContent=ds.status;status.className='mh-pill '+(ds.status==='Saved'?'good':ds.status==='Failed'?'bad':'pending');}
-  let errors=[];try{errors=validateDraft({caption,overrides:captionMode==='platform'?captions:{},platforms:[...selected]});plannedValue();}catch(e){errors.push(e.message);}
-  if(detail){detail.dataset.mobileNotice=String(!!draftNotice||!!errors.length);detail.setAttribute('role',ds.error?'alert':'status');detail.textContent=ds.error||errors.join(' ')||draftNotice||(ds.status==='Saved'?'Saved privately · Malaysia time':'Autosave after edits · publishing disabled');}
-  const compact=root.querySelector('#mh-save-compact');if(compact){compact.textContent=ds.status+(ds.lastSavedAt?' · '+new Intl.DateTimeFormat('en-MY',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kuala_Lumpur'}).format(new Date(ds.lastSavedAt))+' MYT':' · Not saved yet');}mobileDock.update();
+  let errors=[];try{errors=validateDraft({caption,overrides:effectiveOverrides(),platforms:[...selected]});plannedValue();}catch(e){errors.push(e.message);}
+  if(detail){detail.dataset.mobileNotice=String(!!draftNotice||!!errors.length);detail.setAttribute('role',ds.error?'alert':'status');detail.textContent=ds.error||errors.join(' ')||draftNotice||(hybridEnabled?'':ds.status==='Saved'?'Saved privately · Malaysia time':'Autosave after edits · publishing disabled');}
+  const compact=root.querySelector('#mh-save-compact');if(compact){compact.textContent=(hybridEnabled?({Saving:'Menyimpan',Saved:'Disimpan',Failed:'Gagal disimpan',Unsaved:'Belum disimpan',New:'',Dirty:'Belum disimpan'}[ds.status]??ds.status):ds.status)+(ds.lastSavedAt?' · '+new Intl.DateTimeFormat('en-MY',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kuala_Lumpur'}).format(new Date(ds.lastSavedAt))+' MYT':hybridEnabled?'':' · Not saved yet');}mobileDock.update();
   const last=root.querySelector('#mh-last-saved');if(last){last.textContent=ds.lastSavedAt?'Last saved '+new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Kuala_Lumpur'}).format(new Date(ds.lastSavedAt))+' MYT':'Not saved yet';if(ds.lastSavedAt)last.setAttribute('datetime',ds.lastSavedAt);else last.removeAttribute('datetime');}
   const retry=root.querySelector('[data-action="retry-save"]');if(retry){retry.hidden=!ds.error||ds.conflict;retry.disabled=ds.saving||!!errors.length;}
   if(ds.saving||ds.error||ds.dirty){const toast=root.querySelector('#mh-save-toast');if(toast){toast.hidden=true;clearTimeout(toastTimer);}}
-  if(ds.saveSequence>lastToastSequence){lastToastSequence=ds.saveSequence;const toast=root.querySelector('#mh-save-toast');if(toast){toast.textContent='Draft saved successfully.';toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true;},4000);}}
+  if(ds.saveSequence>lastToastSequence){lastToastSequence=ds.saveSequence;const toast=root.querySelector('#mh-save-toast');if(toast){toast.textContent=hybridEnabled?'Draf berjaya disimpan.':'Draft saved successfully.';toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.hidden=true;},4000);}}
   if(alert){alert.hidden=!ds.conflict;alert.innerHTML=ds.conflict?'<strong>Draft conflict</strong><p>'+escape(ds.error)+'</p><div class="mh-actions"><button class="mh-btn" data-action="reload-current">Reload saved version</button><button class="mh-btn" data-action="copy-current">Save my text as a copy</button></div>':'';}
-  root.querySelectorAll('[data-action="save-draft"]').forEach(b=>{b.disabled=ds.saving||ds.conflict||!!errors.length;b.textContent=ds.saving?'Saving…':'Save draft';});
+  root.querySelectorAll('[data-action="save-draft"]').forEach(b=>{b.disabled=ds.saving||ds.conflict||!!errors.length;b.textContent=hybridEnabled?(ds.saving?'Menyimpan…':'Simpan Draf'):(ds.saving?'Saving…':'Save draft');});
   if(library)library.innerHTML=draftLibrary();
  }
  function allowLeave(replace=false){const ds=draftManager.state();return !ds.dirty&&!ds.saving||window.confirm(replace?'Discard unsaved edits and open another draft? Saved versions remain available.':'This draft has unsaved changes. Leave this section? Your text stays in this editor while this page remains open.');}
@@ -215,11 +220,11 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   main.innerHTML=gbpOnly
    ? (view==='analytics'?googleAnalytics():view==='comments'?'<section class="mh-card"><h3>Google Reviews</h3>'+googleReviews()+'</section>':googleConnection())
    : ({dashboard,calendar,drafts,create,media,analytics,comments,connections}[view]||dashboard)();
-  if(!gbpOnly&&['calendar','drafts','media'].includes(view)){
+  if(!gbpOnly&&['calendar','drafts','create','media'].includes(view)){
    const nav=document.createElement('nav');
    nav.className='mh-v2-content-nav';
    nav.setAttribute('aria-label','Content views');
-   for(const [id,label] of [['calendar','Calendar'],['drafts','Drafts'],['media','Media Library']]){
+   for(const [id,label] of [['create','Quick Post'],['drafts','Drafts'],['calendar','Planner']]){
     const button=document.createElement('button');button.type='button';button.className='mh-btn';button.dataset.view=id;
     button.setAttribute('aria-current',view===id?'page':'false');button.textContent=label;nav.append(button);
    }
@@ -227,7 +232,8 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   }
   updateDraftBadge();
   if(window.lucide)window.lucide.createIcons();
-  if(view==='create'){if(hybridEnabled){const drop=main.querySelector('.mh-dropzone');if(drop){const host=document.createElement('section');host.id='mh-hybrid';host.className='mh-hybrid';drop.replaceWith(host);main.querySelector('.mh-form').prepend(host);}const form=main.querySelector('.mh-form');const publication=document.createElement('section');publication.className='mh-publication-section';publication.innerHTML='<h3>Per-platform publication status</h3><div id="mh-hybrid-status"></div>';form.append(publication);const bar=main.querySelector('.mh-compose-actions .mh-actions');if(bar&&!bar.querySelector('#mh-hybrid-actions')){for(const b of [...bar.querySelectorAll('button')])if(b.disabled&&['Schedule','Publish'].includes(b.textContent.trim()))b.remove();const actions=document.createElement('span');actions.id='mh-hybrid-actions';bar.append(actions);}const heading=main.querySelector('.mh-composer section h3');if(heading)heading.textContent='Content Studio';hybrid.attach();}updateDraftStatus();}
+  if(view==='create'&&hybridEnabled){hybrid.attach();updateDraftStatus();}
+  else if(view==='create'){updateDraftStatus();}
   mobileDock.update();
   if(focus&&root.querySelector('#'+CSS.escape(focus)))root.querySelector('#'+CSS.escape(focus)).focus({preventScroll:true});
   const saved=item('threads','insights').data;
@@ -236,7 +242,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  function navigate(next){if(next!=='drafts'&&!tabs.some(t=>t[0]===next))return;if(view==='create'&&next!=='create'&&!allowLeave())return;view=next;render();load();main.focus({preventScroll:true});}
  root.addEventListener('click',async e=>{
   const button=e.target.closest('button');if(!button||!root.contains(button)||button.disabled)return;
-  if(hybridEnabled&&button.matches('[data-hybrid-share],[data-hybrid-fresh],[data-hybrid-confirm],[data-hybrid-refresh],[data-hybrid-optimize]')){e.preventDefault();await hybrid.click(button);return;}
+  if(hybridEnabled&&button.matches('[data-hybrid-share],[data-hybrid-fresh],[data-hybrid-confirm],[data-hybrid-refresh],[data-hybrid-optimize],[data-hybrid-copy],[data-hybrid-remove]')){e.preventDefault();await hybrid.click(button);return;}
   if(button.hasAttribute('data-open-drafts')){draftListStatus=button.dataset.openDrafts;attentionFilter='all';navigate('drafts');return;}
   if(button.hasAttribute('data-open-published')){filterStatus='published';calendarChoice='list';selectedDay=null;navigate('calendar');return;}
   if(button.hasAttribute('data-attention-review')){draftListStatus='all';attentionFilter='all';navigate('drafts');return;}
@@ -248,7 +254,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
    if(!allowLeave(true))return;
    if(button.dataset.draftDuplicate){draftManager.open(draft);navigate('create');await draftManager.duplicate(draft);render();}else{draftManager.open(draft);navigate('create');}return;
   }
-  if(button.dataset.view)return navigate(button.dataset.view);
+  if(button.dataset.view)return navigate(button.dataset.view==='calendar'&&button.closest('.mh-tabs')&&hybridEnabled?'create':button.dataset.view);
   if(button.dataset.calendarMode){calendarChoice=button.dataset.calendarMode;render();return;}
   if(button.dataset.calendarDay){selectedDay=button.dataset.calendarDay;render();return;}
   if(button.dataset.captionMode){if(button.dataset.captionMode==='platform'&&!perInitialized){captions=Object.fromEntries(providers.map(p=>[p,caption]));perInitialized=true;}captionMode=button.dataset.captionMode;draftManager.change();render();return;}
@@ -266,9 +272,10 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   if(action==='prev-month'||action==='next-month'){month=new Date(month.getFullYear(),month.getMonth()+(action==='next-month'?1:-1),1);selectedDay=null;render();}
   if(action==='reviews'||action==='comments'){reviews=action==='reviews';if(view!=='comments')navigate('comments');else{render();load();}}
  });
+ root.addEventListener('toggle',e=>{if(e.target.id==='mh-quick-options')quickOptionsOpen=e.target.open;if(e.target.id==='mh-quick-overrides')quickOverridesOpen=e.target.open;},true);
  root.addEventListener('submit',e=>{if(e.target.matches('.mh-form'))e.preventDefault();});
- root.addEventListener('input',e=>{const p=e.target.dataset.captionEditor;if(!p)return;if(p==='shared')caption=e.target.value;else if(providers.includes(p))captions[p]=e.target.value;draftNotice='';draftManager.change();updateComposition();});
- root.addEventListener('change',e=>{if(hybridEnabled&&e.target.matches('[data-hybrid-file],[data-hybrid-consent],[data-hybrid-optimized]')){hybrid.change(e.target);return;}if(e.target.hasAttribute('data-draft-list-status')){draftListStatus=e.target.value;render();return;}if(e.target.hasAttribute('data-publishing-option')){publishingOption=e.target.value;if(publishingOption==='draft'&&plannedTime){plannedTime='';draftManager.change();}draftNotice='';render();return;}if(e.target.id==='mh-plan-date'||e.target.id==='mh-plan-time'){plannedTime=(root.querySelector('#mh-plan-date').value||'')+'T'+(root.querySelector('#mh-plan-time').value||'');draftNotice='';draftManager.change();return;}const f=e.target.dataset.draftFilter;if(f){if(f==='platform')filterPlatform=e.target.value;if(f==='status')filterStatus=e.target.value;if(f==='from')filterFrom=e.target.value;if(f==='to')filterTo=e.target.value;selectedDay=null;render();return;}const p=e.target.dataset.platform;if(providers.includes(p)){e.target.checked?selected.add(p):selected.delete(p);draftManager.change();render();}});
+ root.addEventListener('input',e=>{const p=e.target.dataset.captionEditor;if(!p)return;if(p==='shared')caption=e.target.value;else if(providers.includes(p)){if(hybridEnabled){if(e.target.value)quickOverrides[p]=e.target.value;else delete quickOverrides[p];}else captions[p]=e.target.value;}draftNotice='';draftManager.change();updateComposition();});
+ root.addEventListener('change',e=>{if(hybridEnabled&&e.target.matches('[data-hybrid-file],[data-hybrid-consent],[data-hybrid-optimized]')){hybrid.change(e.target);return;}if(e.target.hasAttribute('data-draft-list-status')){draftListStatus=e.target.value;render();return;}if(e.target.hasAttribute('data-publishing-option')){publishingOption=e.target.value;if(publishingOption==='draft'&&plannedTime){plannedTime='';draftManager.change();}draftNotice='';render();return;}if(e.target.id==='mh-plan-date'||e.target.id==='mh-plan-time'){const day=root.querySelector('#mh-plan-date').value,time=root.querySelector('#mh-plan-time').value;plannedTime=day||time?day+'T'+time:'';if(hybridEnabled)publishingOption=plannedTime?'later':'draft';draftNotice='';draftManager.change();return;}const f=e.target.dataset.draftFilter;if(f){if(f==='platform')filterPlatform=e.target.value;if(f==='status')filterStatus=e.target.value;if(f==='from')filterFrom=e.target.value;if(f==='to')filterTo=e.target.value;selectedDay=null;render();return;}const p=e.target.dataset.platform;if(providers.includes(p)){e.target.checked?selected.add(p):selected.delete(p);draftManager.change();render();}});
  for(const action of ['dragover','drop'])root.addEventListener(action,e=>{if(e.target.closest('.mh-dropzone'))e.preventDefault();});
  window.addEventListener('beforeunload',e=>{const ds=draftManager.state();if(ds.dirty||ds.saving){e.preventDefault();e.returnValue='';}});
  window.addEventListener('csk:marketing-leave',e=>{if(view==='create'&&!allowLeave())e.preventDefault();});

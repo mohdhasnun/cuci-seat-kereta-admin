@@ -369,3 +369,53 @@
  .mh-v2-stat strong { font-size:1.12rem; }
  .mh-v2-row .mh-btn { min-height:40px; }
 }
+
+#marketing .mh-quick-post{max-width:690px;margin-inline:auto;padding:clamp(12px,2vw,20px)}
+#marketing .mh-quick-post h3{margin:0 0 9px}
+#marketing .mh-quick-form{display:grid;gap:8px}
+#marketing .mh-quick-form>label,#marketing .mh-quick-fields label{font-weight:700;font-size:.88rem}
+#marketing .mh-quick-form textarea{min-height:80px;width:100%;resize:vertical}
+#marketing .mh-quick-count{text-align:right;color:#53637a}
+#marketing .mh-quick-form details>summary{cursor:pointer;border-radius:8px;background:#f0f3f8;padding:9px 11px;font-weight:700;font-size:.86rem}
+#marketing .mh-quick-fields{display:grid;gap:8px;padding:8px 0 2px}
+#marketing .mh-quick-fields label>span{display:flex;align-items:center;gap:6px}
+#marketing .mh-quick-fields textarea{min-height:62px}
+#marketing .mh-quick-media{display:grid;gap:6px}
+#marketing .mh-quick-pick{position:relative;display:grid;place-content:center;justify-items:center;gap:5px;min-height:112px;padding:10px;border:1px dashed #8191a8;border-radius:10px;color:#10243d;background:#f5f7fb;cursor:pointer}
+#marketing .mh-quick-pick:focus-within{outline:2px solid #a56808;outline-offset:2px}
+#marketing .mh-quick-pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+#marketing .mh-quick-pick.has-media{min-height:44px;border-style:solid}
+#marketing .mh-quick-media img,#marketing .mh-quick-media video{display:block;width:100%;max-height:178px;object-fit:contain;border-radius:9px;background:#eff3f7}
+#marketing .mh-quick-consent{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;font-size:.8rem}
+#marketing .mh-quick-consent select{min-width:0;width:100%;min-height:42px;font:inherit}
+#marketing .mh-quick-share{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#marketing .mh-quick-share-btn{display:grid;justify-items:center;align-content:center;gap:2px;min-height:65px;min-width:0;border:0;border-radius:9px;background:#10243d;color:#fff;padding:5px 2px;cursor:pointer}
+#marketing .mh-quick-share-btn.facebook{background:#0856cc}
+#marketing .mh-quick-share-btn.instagram{background:linear-gradient(145deg,#a31e79,#803096)}
+#marketing .mh-quick-share-btn.threads{background:#101722}
+#marketing .mh-quick-share-btn:disabled{opacity:.65;cursor:default}
+#marketing .mh-quick-share-btn .mh-logo{width:23px;height:23px;background:white}
+#marketing .mh-quick-share-btn strong,#marketing .mh-quick-share-btn span{font-size:clamp(.66rem,2.8vw,.79rem)}
+#marketing .mh-quick-save{width:100%;min-height:44px;border-color:#10243d;font-weight:800}
+#marketing .mh-quick-feedback,#marketing .mh-quick-save-feedback{font-size:.76rem;color:#4c5c73;margin:0}
+#marketing .mh-quick-feedback:empty,#marketing .mh-quick-save-feedback:empty{display:none}
+#marketing .mh-quick-save-feedback{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#marketing .mh-quick-save-feedback span:empty{display:none}
+#marketing [data-marketing-view=create] .mh-primary-create,#marketing[data-marketing-view=create] .mh-primary-create{display:none}
+#marketing .mh-quick-form [hidden]{display:none!important}
+@media(max-width:480px){
+ #marketing .mh-quick-post{padding:10px}
+ #marketing .mh-quick-form{gap:7px}
+ #marketing .mh-quick-media img,#marketing .mh-quick-media video{max-height:130px}
+}
+#marketing .mh-quick-title{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#marketing .mh-quick-title h3{margin:0}
+#marketing .mh-quick-back{display:none}
+#marketing[data-marketing-view=create] .mh-footer{display:none}
+@media(max-width:720px){
+ #marketing[data-marketing-view=create] .mh-head,#marketing[data-marketing-view=create] .mh-tabs{display:none}
+ #marketing .mh-quick-back{display:inline-flex;align-items:center;justify-content:center;width:40px;min-height:40px;padding:0;font-size:1.4rem}
+ #marketing[data-marketing-view=create] .mh-v2-content-nav{margin-bottom:7px}
+ #marketing .mh-quick-consent{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+ #marketing .mh-quick-consent select{margin:0}
+}
