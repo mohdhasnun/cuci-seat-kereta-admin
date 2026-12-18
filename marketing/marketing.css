@@ -488,3 +488,44 @@
  }
  #marketing[data-marketing-view="dashboard"][data-keyboard-open="true"] .mh-overview-quick-dock{display:none}
 }
+
+#marketing .mh-analytics-v2{display:grid;gap:12px;color:#10243d}
+#marketing .mh-analytics-heading{padding:13px 15px;border:1px solid #dce4ef;border-radius:12px;background:#fff}
+#marketing .mh-analytics-heading h3,#marketing .mh-analytics-heading p{margin:0}
+#marketing .mh-analytics-heading h3{font-weight:800;letter-spacing:-.02em}
+#marketing .mh-analytics-filters{display:flex;flex-wrap:wrap;gap:6px}
+#marketing .mh-analytics-filters .mh-btn{min-height:42px;padding:6px 10px;white-space:nowrap}
+#marketing .mh-analytics-filters .mh-btn[aria-pressed=true]{background:#10243d;border-color:#10243d;color:#ffd780;font-weight:800}
+#marketing .mh-analytics-filters .mh-logo{width:21px;height:21px;flex:0 0 21px}
+#marketing .mh-analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#marketing .mh-analytics-panel{min-width:0;border-top:2px solid #ead29e;box-shadow:0 1px 2px #1429460a}
+#marketing .mh-analytics-panel h4{display:flex;gap:8px;align-items:center;margin:0 0 9px;font-size:.99rem;color:#10243d}
+#marketing .mh-analytics-panel details{margin-top:7px}
+#marketing .mh-analytics-panel summary{cursor:pointer;font-weight:700;color:#152945;padding-block:6px}
+#marketing .mh-analytics-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:6px}
+#marketing .mh-analytics-kpi{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:2px 6px;padding:8px;border:1px solid #e1e7ef;border-radius:8px;background:#f7f9fc}
+#marketing .mh-analytics-kpi svg{width:17px;height:17px;color:#93640c}
+#marketing .mh-analytics-kpi span{font-size:.8rem;font-weight:650}
+#marketing .mh-analytics-kpi strong{grid-column:2;font-size:1.36rem;line-height:1.1;font-variant-numeric:tabular-nums}
+#marketing .mh-analytics-kpi small{grid-column:2;color:#50617a;font-size:.7rem}
+#marketing .mh-analytics-empty,#marketing .mh-analytics-fresh,#marketing .mh-analytics-compare{display:block;margin:5px 0;color:#50617a;font-size:.77rem}
+#marketing .mh-analytics-empty{padding:6px 9px;background:#f4f7fb;border-radius:7px}
+#marketing .mh-analytics-chart{display:grid;gap:4px;margin-block:8px}
+#marketing .mh-analytics-chart>div{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(38px,auto);align-items:center;gap:6px;font-size:.76rem}
+#marketing .mh-analytics-chart meter{width:100%;height:12px;accent-color:#345987}
+#marketing .mh-analytics-chart strong{text-align:right;font-variant-numeric:tabular-nums}
+#marketing .mh-analytics-gap{color:#50617a}
+#marketing .mh-analytics-terms{list-style:none;padding:0;margin:4px 0}
+#marketing .mh-analytics-terms li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #e3e9f1;font-size:.79rem}
+#marketing .mh-analytics-terms li span{overflow-wrap:anywhere;min-width:0}
+#marketing .mh-analytics-terms strong{white-space:nowrap}
+#marketing .mh-analytics-post{display:flex;gap:8px;font-size:.8rem}
+#marketing .mh-analytics-post p{margin:4px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#marketing .mh-analytics-post-metrics{display:flex;flex-wrap:wrap;gap:4px 8px}
+@media(max-width:720px){
+ #marketing .mh-analytics-grid{grid-template-columns:1fr;gap:8px}
+ #marketing .mh-analytics-v2{gap:8px}
+ #marketing .mh-analytics-filters .mh-btn{min-height:40px;padding:5px 7px;font-size:.75rem}
+ #marketing .mh-analytics-panel{padding:10px}
+ #marketing .mh-analytics-kpi{padding:6px}
+}

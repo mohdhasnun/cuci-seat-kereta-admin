@@ -1,4 +1,5 @@
 import {renderQuickPost} from './quick-post.js';
+import {renderAnalytics} from './analytics-v2.js';
 import {renderOverview} from './overview-v2.js';
 import {mountMobileDock} from './mobile-dock.js';
 import {createHybridStudio} from './hybrid-studio.js';
@@ -18,7 +19,6 @@ const icon=name=>'<i data-lucide="'+name+'" aria-hidden="true"></i>';
 const date=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kuala_Lumpur'}).format(new Date(value)):'—';
 const dayKey=value=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Kuala_Lumpur'}).format(new Date(value));
 const number=value=>typeof value==='number'&&Number.isFinite(value)?new Intl.NumberFormat('en-MY').format(value):'—';
-const title=s=>({page_media_view:'Content views',reach:'Accounts reached',views:'Views',likes:'Likes',replies:'Replies',reposts:'Reposts',quotes:'Quotes'}[s]||s);
 function safeLink(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?escape(u.href):'';}catch{return '';}}
 let stylesheetReady;
 function ensureStyles(){
@@ -54,6 +54,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
  let hybrid;const publications=hybridEnabled?createPublicationManager({auth,base:apiBase,onChange:()=>{updateDraftBadge();if(view==='create')hybrid?.status();else if(['calendar','dashboard','drafts'].includes(view))render();}}):null;
  const unfinished=()=>hybridEnabled?outstandingDrafts(draftManager.state().list,publications.state().list):draftManager.state().list;
  if(hybridEnabled)hybrid=createHybridStudio({root,auth,getDraft:()=>draftManager.state(),getCaption:draftText,getPlatform:()=>previewPlatform,getPlatforms:()=>[...selected],quick:true,enablePlatform:p=>{if(!selected.has(p)){selected.add(p);draftManager.change();}},ensureSaved:async()=>{const d=draftManager.state();if(d.saving){draftNotice='Wait for the current draft save, then confirm.';updateDraftStatus();return false;}if(d.dirty||!d.version)return draftManager.save();return true;},reloadDraft:async()=>{await draftManager.reload();render();},publications});
+ let analyticsPlatform='all';
  let staleTimer, googleQueue=Promise.resolve();
  const item=(p,r)=>cache.get(p+'/'+r)||{state:'idle'};
  function fetchData(p,r,force=false){
@@ -76,10 +77,10 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   }
   if(['dashboard','calendar','create','drafts'].includes(view)){draftManager.refresh(force);if(hybridEnabled)publications.refresh(force);}
   const resource=['dashboard','connections'].includes(view)?'connection':['calendar','media'].includes(view)?'posts':view==='analytics'?'insights':view==='comments'&&!reviews?'comments':null;
-  if(resource)for(const p of providers)fetchData(p,resource,force);
+  if(resource)for(const p of providers){if(view!=='analytics'||analyticsPlatform==='all'||analyticsPlatform===p)fetchData(p,resource,force);}
   if(gbpEnabled){
    if(['dashboard','connections'].includes(view))fetchData('google','connection',force);
-   if(view==='analytics')for(const r of ['insights','keywords'])fetchData('google',r,force);
+   if(view==='analytics'&&['all','google'].includes(analyticsPlatform))for(const r of ['insights','keywords'])fetchData('google',r,force);
    if(view==='comments'&&reviews)fetchData('google','reviews',force);
   }
   if(view==='dashboard'){
@@ -213,7 +214,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   return state('google','reviews',d=>d.items.length?d.items.map(r=>'<article class="mh-post"><div>'+logo('google')+'</div><div><span class="mh-hint">'+escape(r.reviewer?.displayName||'Google reviewer')+' · '+date(r.createTime)+'</span><p>'+escape(r.starRating??'—')+' / 5</p><p>'+escape(r.comment||'')+'</p></div></article>').join('')+(d.hasMore?'<p class="mh-hint">Showing the first 20 reviews.</p>':''):empty('No reviews returned','Check that Google has verified this location.'));
  }
  function analytics(){
-  return '<div class="mh-stack"><div class="mh-toolbar"><div><h3>Analytics & Performance</h3><p class="mh-hint">Platform metrics are shown separately, with their own measurement period.</p></div></div><div class="mh-note">Facebook / Instagram: daily results for the last 7 days. Threads: saved lifetime metrics of the latest post in a verified snapshot. Live Threads Insights refresh is disabled. Reach is not added to views.</div>'+providers.map(p=>'<section class="mh-card"><div class="mh-toolbar"><h3>'+names[p]+'</h3><span class="mh-pill">'+(p==='threads'?'Saved snapshot · lifetime':'Daily · last 7 days')+'</span></div>'+state(p,'insights',d=>{const snapshot=p==='threads'?threadsSnapshotState(d):null;if(snapshot&&!snapshot.available)return empty('Temporarily unavailable','Live Threads Insights refresh is temporarily disabled. No verified saved analytics are available. Profiles, posts and comments remain available.');if(!d.metrics?.length)return empty('No metrics returned','The API did not return metrics for this scope. No zeros or historical data have been invented.');return (snapshot?'<div class="mh-note" role="status">'+escape(snapshot.label)+'<br>Collected '+date(snapshot.collectedAt)+' · Live refresh disabled. Refresh only checks saved data.'+(d.partial?'<br>Some saved metrics are unavailable.':'')+'</div>':'')+'<div class="mh-metrics">'+d.metrics.map(metric=>{const last=latestCompletedDay(metric.series,d.fetchedAt);return '<div class="mh-metric">'+escape(title(metric.name))+'<strong>'+number(metric.series?.length?last?.value:metric.value)+'</strong><small class="mh-hint">'+(metric.series?.length?(last?'Latest completed day · '+date(last.at):'No completed day returned'):p==='threads'?'Snapshot post lifetime':'Returned total')+'</small></div>';}).join('')+'</div>'+d.metrics.filter(x=>x.series?.length).map(metric=>'<table><caption class="mh-hint" style="text-align:left;margin:14px 0 3px">'+escape(title(metric.name))+' · returned daily values</caption><thead><tr><th scope="col">Period ending (MYT)</th><th scope="col">Value</th></tr></thead><tbody>'+metric.series.map(row=>'<tr><td>'+date(row.at)+'</td><td>'+number(row.value)+'</td></tr>').join('')+'</tbody></table>').join('')+(p==='threads'?'':'<p class="mh-hint">Fetched '+date(d.fetchedAt)+'</p>');})+'</section>').join('')+(gbpEnabled?googleAnalytics():'')+'</div>';
+  return renderAnalytics({filter:analyticsPlatform,names,logo,icon,item,number,escape,date,snapshotState:threadsSnapshotState,gbpEnabled,signedIn:!!auth.currentUser});
  }
  function comments(){
   return '<section class="mh-card"><div class="mh-toolbar"><h3>Comments & Reviews</h3><div class="mh-actions"><button class="mh-btn" data-action="comments" aria-pressed="'+!reviews+'">Comments</button><button class="mh-btn" data-action="reviews" aria-pressed="'+reviews+'">Google Reviews</button></div></div>'+(reviews?(gbpEnabled?googleReviews():'<div class="mh-note">Google Business Profile · Pending Approval<br>Case 6-7013000041683</div>'+empty('Reviews are not available yet','No Google API requests are sent while approval is pending.')):'<div class="mh-note" id="mh-moderation-note">Read-only sample: up to 5 comments/replies on each of the latest 3 posts per platform. Replies, hiding and deletion are disabled.</div><div class="mh-actions" style="margin:15px 0">'+['all',...providers].map(p=>'<button class="mh-btn" data-inbox="'+p+'" aria-pressed="'+(inbox===p)+'">'+(p==='all'?'All platforms':names[p])+'</button>').join('')+'</div>'+providers.filter(p=>inbox==='all'||p===inbox).map(p=>'<section style="margin:22px 0"><h4>'+names[p]+'</h4>'+state(p,'comments',d=>{if(!d.items?.length)return empty('No comments returned in this sample','Checked '+d.postsChecked+' recent posts; this is not the full inbox.');return d.items.map(c=>'<article class="mh-post"><div>'+logo(p)+'</div><div><span class="mh-hint">'+escape(c.author||names[p]+' comment')+' · '+date(c.publishedAt)+'</span><p>'+escape(c.text||'No text returned.')+'</p><div class="mh-actions"><button class="mh-btn" disabled aria-describedby="mh-moderation-note">Reply</button><button class="mh-btn" disabled aria-describedby="mh-moderation-note">Moderate</button>'+(safeLink(c.postUrl)?'<a class="mh-btn" href="'+safeLink(c.postUrl)+'" target="_blank" rel="noopener noreferrer">Open post ↗</a>':'')+'</div></div></article>').join('')+'<p class="mh-hint">Fetched '+date(d.fetchedAt)+'</p>';})+'</section>').join(''))+'</section>';
@@ -267,6 +268,7 @@ export async function mountMarketing({root,auth,apiBase,hybridEnabled=false,gbpE
   if(button.dataset.calendarDay){selectedDay=button.dataset.calendarDay;render();return;}
   if(button.dataset.captionMode){if(button.dataset.captionMode==='platform'&&!perInitialized){captions=Object.fromEntries(providers.map(p=>[p,caption]));perInitialized=true;}captionMode=button.dataset.captionMode;draftManager.change();render();return;}
   if(button.dataset.previewPlatform){previewPlatform=button.dataset.previewPlatform;updateComposition();return;}
+  if(button.dataset.analyticsPlatform){const platform=button.dataset.analyticsPlatform;if(platform==='all'||providers.includes(platform)||platform==='google'&&gbpEnabled){analyticsPlatform=platform;render();load();root.querySelector('[data-analytics-platform="'+platform+'"]')?.focus({preventScroll:true});}return;}
   if(button.dataset.retry){const [p,r]=button.dataset.retry.split('/');fetchData(p,r,true);return;}
   if(button.dataset.inbox){inbox=button.dataset.inbox;render();return;}
   const action=button.dataset.action;
