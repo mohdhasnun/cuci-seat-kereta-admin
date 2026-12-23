@@ -1545,7 +1545,7 @@
         <div class="booking-filters" id="booking-filters" aria-label="Tapis booking">
           <button type="button" data-view="Aktif" onclick="setBookingView('Aktif')">Aktif</button>
           <button type="button" data-view="Completed" onclick="setBookingView('Completed')">Selesai</button>
-          <details class="booking-more-filters"><summary>Status lain</summary><div class="booking-more-options">
+          <div class="booking-more-filters"><button type="button" class="booking-more-trigger" aria-expanded="false" aria-controls="booking-status-options">Status lain</button><div id="booking-status-options" class="booking-more-options" role="group" aria-label="Status booking lain" hidden>
           <button type="button" data-view="Enquiry" onclick="setBookingView('Enquiry')">Enquiry</button>
           <button type="button" data-view="Pending" onclick="setBookingView('Pending')">Pending Deposit</button>
           <button type="button" data-view="Booking" onclick="setBookingView('Booking')">Confirmed</button>
@@ -1553,7 +1553,7 @@
           <button type="button" data-view="Ready for Pickup" onclick="setBookingView('Ready for Pickup')">Ready for Pickup</button>
           <button type="button" data-view="Postponed" onclick="setBookingView('Postponed')">Postponed</button>
           <button type="button" data-view="Cancelled" onclick="setBookingView('Cancelled')">Cancelled</button>
-          </div></details>
+          </div></div>
         </div>
         <p id="followup-context" class="field-note" hidden style="margin:0 0 16px;color:#645185">Perlu follow-up: pelanggan Enquiry dan Postponed. Pilih status di atas untuk tukar paparan.</p>
         <div id="bookings-list" class="cards-list"></div>
@@ -4982,10 +4982,16 @@ function renderPhase1Metrics() {
       });
       document.querySelectorAll('#booking-filters [data-view]').forEach(button=>{
         const view=button.dataset.view,count=state.bookings.filter(job=>bookingViewMatches(job,view)).length;
-        button.textContent=({Pending:'Pending Deposit',Booking:'Confirmed','Follow-up':'Perlu Follow-up'}[view]||view)+' '+count;
+        const label=({Pending:'Pending Deposit',Booking:'Confirmed','Follow-up':'Perlu Follow-up'}[view]||view);
+        if(button.closest('.booking-more-options')){
+          button.replaceChildren(homeNode('span','booking-status-label',label),homeNode('span','booking-status-count',String(count)));
+        }else button.textContent=label+' '+count;
         button.classList.toggle('active',view===bookingView);
         button.setAttribute('aria-pressed',String(view===bookingView));
       });
+      const statusTrigger=document.querySelector('.booking-more-trigger');
+      const selectedStatus=document.querySelector('.booking-more-options button.active');
+      statusTrigger.setAttribute('aria-label',selectedStatus?'Status lain · '+selectedStatus.textContent:'Status lain');
       document.getElementById('followup-context').hidden = bookingView !== 'Follow-up';
       const list=document.getElementById('bookings-list');list.replaceChildren();
       if (!jobs.length) {list.append(homeNode('p','home-empty','Tiada booking untuk carian atau status ini.'));return;}
@@ -7700,12 +7706,13 @@ function renderPhase1Metrics() {
     .bookings-page-head button { min-height:44px; border:1px solid #9c804a; border-radius:9px; background:#9c804a; color:#fff; font-weight:700; }
     #search-box,#customer-search { min-height:46px; border:1px solid #e1e5eb; border-radius:9px; background:#fff; color:#172438; font-size:14px; }
     #bookings .booking-filters { display:flex; align-items:flex-start; gap:8px; margin:10px 0 14px; }
-    #bookings .booking-filters > button,#bookings .booking-more-filters > summary { min-height:44px; display:grid; place-items:center; padding:9px 14px; border:1px solid #d5dbe4; border-radius:8px; background:#fff; color:#172438; font-size:12px; font-weight:700; cursor:pointer; }
+    #bookings .booking-filters > button,#bookings .booking-more-filters > .booking-more-trigger { min-height:44px; display:grid; place-items:center; padding:9px 14px; border:1px solid #d5dbe4; border-radius:8px; background:#fff; color:#172438; font-size:12px; font-weight:700; cursor:pointer; }
     #bookings .booking-filters button.active { background:#172438; border-color:#172438; color:#fff; }
     #bookings .booking-more-filters { flex:1; min-width:0; }
-    #bookings .booking-more-filters > summary { list-style:none; width:100%; }
-    #bookings .booking-more-filters > summary::-webkit-details-marker { display:none; }
+    #bookings .booking-more-filters > .booking-more-trigger { list-style:none; width:100%; }
     #bookings .booking-more-filters:has(button.active) > summary { border-color:#9c804a; color:#765d2d; background:#fbf6e9; }
+    #bookings .booking-more-options[hidden] {display:none;}
+    #bookings .booking-status-count {margin-left:4px;}
     #bookings .booking-more-options { display:flex; flex-wrap:wrap; gap:7px; padding:10px 0 3px; }
     #bookings .booking-more-options button { min-height:40px; background:#fff; border:1px solid #d5dbe4; border-radius:7px; color:#172438; }
     #bookings-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
@@ -7946,8 +7953,11 @@ function renderPhase1Metrics() {
       .bookings-page-head .section-title { font-size:22px; }
       .bookings-page-head button { padding:9px 12px; white-space:nowrap; }
       #bookings .booking-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-      #bookings .booking-filters > button,#bookings .booking-more-filters > summary { width:100%; padding:7px 4px; font-size:11px; }
-      #bookings .booking-more-options { grid-column:1/-1; }
+      #bookings .booking-filters > button,#bookings .booking-more-filters > .booking-more-trigger { width:100%; padding:7px 4px; font-size:11px; }
+      #bookings .booking-more-options { position:fixed;z-index:110;display:block;margin:0;padding:5px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #d5dbe4;border-radius:10px;box-shadow:0 6px 22px #17243824;box-sizing:border-box; }
+      #bookings .booking-more-options button {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;padding:8px 11px;text-align:left;border:1px solid transparent;border-radius:6px;margin:0;}
+      #bookings .booking-more-options button.active {background:#172438;color:#ffd780;border-color:#172438;}
+      #bookings .booking-status-count {font-variant-numeric:tabular-nums;}
       #bookings-list .booking-card { padding:14px; }
       .job-card-head { grid-template-columns:minmax(0,1fr) auto; }
       .job-card-name { font-size:16px; }
@@ -8014,6 +8024,7 @@ function renderPhase1Metrics() {
     <button type="button" class="primary" autofocus onclick="this.closest('dialog').close()">Done</button>
   </div>
 </dialog>
+<script type="module" src="./booking-status-menu.js"></script>
 </body></html>
 
 
