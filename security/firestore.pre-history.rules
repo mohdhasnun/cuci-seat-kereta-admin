@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isLegacyOwner() {
+      return request.auth != null
+        && request.auth.uid == get(/databases/$(database)/documents/config/legacyIntakeFreeze).data.ownerUid;
+    }
+
+    function validEnquiry() {
+      let fields = request.resource.data;
+      return fields.keys().hasAll(['name', 'phone', 'message', 'submittedAt'])
+        && fields.keys().hasOnly(['name', 'phone', 'message', 'submittedAt'])
+        && fields.name is string && fields.name.size() > 0 && fields.name.size() <= 100
+        && fields.phone is string && fields.phone.matches('^[+0-9][0-9 ()-]{7,29}$')
+        && fields.message is string && fields.message.size() > 0 && fields.message.size() <= 1000
+        && fields.submittedAt == request.time;
+    }
+
+    match /{collection}/{record} {
+      allow read: if collection in ['bookings', 'payments', 'expenses', 'stock', 'closures', 'config', 'ads'] && isLegacyOwner();
+    }
+
+
+    // Prototype: restore legacy-owner sync only. Keep ownership/freeze control read-only.
+    // Legacy documents use id:string|int, optional cloudRevision:int. Unknown existing
+    // fields may be retained on update; new fields must belong to the current client model.
+    // Public enquiry intake and all existing read permissions are unchanged.
+    function legacyKeys(collection) {
+      return collection == 'bookings' ? ['id','name','phone','car','plate','seatType','service','serviceItems','date','time','endDate','price','deposit','depositAmount','depositPaid','depositWaived','material','notes','customerSource','status','jobType','allowQuickJobsDuringJob','customerId','totalPaid','paymentStatus','paymentMethod','source','createdAt','updatedAt','cloudRevision','profitSchemaVersion','activeMinutesOverride','materialOverride','labourSession','capacityType','arrivedAt','pickupReadyAt','completedAt','actualActiveMinutes','activeMinutes','materialCost','paymentDate','daysAtShop','paymentMigratedV2','manualPaidAt','manualPayment','fiuuTranId','fiuuPaidAt']
+        : collection == 'payments' ? ['id','jobId','customerId','amount','date','method','source','createdAt','updatedAt','cloudRevision','voided','voidedAt','voidReason','correctionAudit','correctedAt','correctedBy','correctionReason','restoredAt','voidedAmount','dateEstimated']
+        : collection == 'expenses' ? ['id','category','desc','amount','date','receiptImage','reimbursed','createdAt','updatedAt','cloudRevision','reimbursedAt','notes']
+        : collection == 'stock' ? ['id','name','qty','unit','threshold','createdAt','updatedAt','cloudRevision']
+        : ['id','startDate','endDate','startTime','endTime','allDay','type','scope','reason','active','createdAt','updatedAt','cloudRevision'];
+    }
+    function validLegacyRecord(collection) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id']) && (d.id is int || d.id is string)
+        && d.keys().hasOnly(request.method == 'update' ? resource.data.keys().concat(legacyKeys(collection)) : legacyKeys(collection))
+        && (!('cloudRevision' in d) || (d.cloudRevision is int && d.cloudRevision >= 0))
+        && (collection != 'payments' || (d.keys().hasAll(['jobId','amount']) && (d.jobId is int || d.jobId is string) && d.amount is number && d.amount >= 0))
+        && (collection != 'expenses' || (d.keys().hasAll(['amount']) && d.amount is number && d.amount >= 0))
+        && (collection != 'stock' || (d.keys().hasAll(['qty']) && d.qty is number && d.qty >= 0));
+    }
+    match /{collection}/{record} {
+      allow create, update: if collection in ['bookings','payments','expenses','stock','closures']
+        && isLegacyOwner() && validLegacyRecord(collection);
+    }
+    function validClosedDates() {
+      return request.resource.data.keys().hasOnly(['dates']) && request.resource.data.dates is list;
+    }
+    match /config/closedDates {
+      allow create, update: if isLegacyOwner() && validClosedDates();
+    }
+
+    match /enquiries/{enquiry} {
+      allow read: if isLegacyOwner();
+      allow create: if validEnquiry();
+    }
+  }
+}
