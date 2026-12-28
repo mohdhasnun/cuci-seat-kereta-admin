@@ -75,3 +75,19 @@ Production unchanged. Owner approval required before deployment. Additional cost
   conditional reason and balance warning, and cancellable save confirmation.
 - Synthetic loopback preview only; production unchanged. Physical-device checks are
   not claimed. Owner approval is required before deployment. Additional cost RM0.
+
+## Release booking-status-management-v1.0.1
+
+Owner approved cc0f872 radio design plus two final refinements for direct release.
+The action bar now occupies its own non-scrolling row above the existing Details
+footer, rather than overlapping the scrolling form. Its actual height is reserved
+by flex layout, including when recovery adds another button. Existing footer safe
+area handling remains in place. Save uses the same form and submission handler.
+Muat semula is hidden for normal editing and validation; shown for unsynced/conflict
+records, stale revision/balance errors and uncertain cloud outcomes. Recovery still
+reopens Booking Details from current state; it never clears pending records.
+
+41 focused tests pass. Mobile 390x844: content bottom and action top both 660px,
+no horizontal overflow, recovery hidden normally, correction explanation unobscured,
+and confirmation safely cancelled. No production business-record writes authorized.
+Rollback checkpoint: rollback/booking-status-management-v1.0.1 -> e22a047.

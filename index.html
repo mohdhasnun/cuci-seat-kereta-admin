@@ -5837,7 +5837,8 @@ function renderPhase1Metrics() {
       const reasonLabel=create('label','Sebab pembetulan'),reason=create('textarea');reason.id='booking-work-reason';reasonLabel.htmlFor=reason.id;reason.rows=2;reason.minLength=5;reason.maxLength=300;
       const reasonBox=create('div');reasonBox.append(reasonLabel,reason,create('p','Cap masa asal kekal dalam sejarah. Cap masa yang tidak sah untuk status baharu dikeluarkan daripada kemajuan semasa.'));reasonBox.hidden=true;
       const warning=create('p','');warning.className='booking-work-warning';warning.hidden=true;
-      const actions=create('div');actions.className='booking-work-actions';const save=create('button','Simpan perubahan status'),cancel=create('button','Batal'),reload=create('button','Muat semula');save.type='submit';save.className='primary';cancel.type=reload.type='button';actions.append(save,cancel,reload);
+      const actions=create('div');actions.className='booking-work-actions';const save=create('button','Simpan perubahan status'),cancel=create('button','Batal'),reload=create('button','Muat semula');save.type='submit';save.className='primary';cancel.type=reload.type='button';reload.hidden=!(booking._syncConflict||booking._synced===false);save.setAttribute('form',form.id);actions.hidden=true;actions.append(save,cancel,reload);
+      const detailPanel=document.querySelector('#booking-detail-modal .booking-detail-panel');detailPanel.querySelector('.booking-work-actions')?.remove();detailPanel.insertBefore(actions,detailPanel.querySelector('.booking-detail-footer'));
       const refreshWarning=()=>{const correcting=choices.corrections.includes(select.value);reasonBox.hidden=!correcting;reason.required=correcting;const latest=state.bookings.find(b=>String(b.id)===String(booking.id));const balance=latest?outstandingFor(latest):0;warning.hidden=select.value!=='Completed'||balance<=0.009;warning.textContent='Baki RM'+balance.toFixed(2)+' belum dijelaskan. Completed merekod kereta telah diambil; baki dan rekod bayaran kekal.';};
       const descriptions={'Booking':'Booking disahkan','In Progress':'Dalam proses cucian','Ready for Pickup':'Siap, menunggu pickup','Completed':'Kereta diambil, kerja selesai','Postponed':'Kerja ditangguhkan','Enquiry':'Pertanyaan pelanggan','Pending':'Menunggu pengesahan deposit'};
       const fill=()=>{
@@ -5855,15 +5856,15 @@ function renderPhase1Metrics() {
         }refreshWarning();
       };
       correction.onchange=fill;fill();
-      form.append(currentRow,select,correctionLabel,reasonBox,warning,note,actions);host.append(trigger,form,feedback);
-      trigger.onclick=()=>{form.hidden=!form.hidden;trigger.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)select.querySelector('input:checked')?.focus();};
-      cancel.onclick=()=>{form.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();};
+      form.append(currentRow,select,correctionLabel,reasonBox,warning,note);host.append(trigger,form,feedback);
+      trigger.onclick=()=>{form.hidden=!form.hidden;actions.hidden=form.hidden;trigger.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)select.querySelector('input:checked')?.focus();};
+      cancel.onclick=()=>{form.hidden=true;actions.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();};
       reload.onclick=()=>openBookingDetails(booking.id);
       form.onsubmit=async event=>{
         event.preventDefault();if(save.disabled)return;
         const target=select.value,correcting=choices.corrections.includes(target),latest=state.bookings.find(b=>String(b.id)===String(booking.id));
-        const error=message=>{feedback.textContent=message;feedback.dataset.tone='error';feedback.focus();};
-        if(!latest||lifecycle.fingerprint(latest)!==captured)return error('Rekod telah berubah. Tekan Muat semula untuk semak status terkini.');
+        const error=(message,recovery=false)=>{reload.hidden=!recovery;feedback.textContent=message;feedback.dataset.tone='error';feedback.focus();};
+        if(!latest||lifecycle.fingerprint(latest)!==captured)return error('Rekod telah berubah. Tekan Muat semula untuk semak status terkini.',true);
         if(target===choices.current)return error('Pilih status baharu dahulu.');
         if(correcting&&reason.value.trim().length<5)return error('Isi sebab pembetulan (sekurang-kurangnya 5 aksara).');
         const balance=outstandingFor(latest);
@@ -5872,9 +5873,9 @@ function renderPhase1Metrics() {
         save.disabled=cancel.disabled=reload.disabled=select.disabled=correction.disabled=reason.disabled=true;save.textContent='Menyimpan…';
         try {
           const result=await updateStatus(booking.id,target,{workOnly:true,expected:captured,correction:correcting,reason:reason.value,balance});
-          if(!result?.ok)return error(result?.message||'Status tidak dapat disimpan.');
+          if(!result?.ok)return error(result?.message||'Status tidak dapat disimpan.',!!latest._syncConflict||latest._synced===false||/sync|konflik|berubah|cloud|muat semula/i.test(result?.message||''));
           if(!document.getElementById('booking-detail-modal').hidden){openBookingDetails(booking.id);const refreshed=document.querySelector('[data-work-progress] .booking-work-feedback');if(refreshed){refreshed.textContent=result.message;refreshed.dataset.tone=result.synced?'success':'pending';refreshed.focus();}}
-        } catch {error('Status belum dapat disahkan. Semak Cloud Sync sebelum mencuba lagi.');}
+        } catch {error('Status belum dapat disahkan. Semak Cloud Sync sebelum mencuba lagi.',true);}
         finally {save.disabled=cancel.disabled=reload.disabled=select.disabled=correction.disabled=reason.disabled=false;save.textContent='Simpan perubahan status';}
       };
       if(booking.workStatusHistory?.length){const history=create('details'),summary=create('summary','Sejarah status & pembetulan');history.className='booking-work-history';history.append(summary);for(const entry of [...booking.workStatusHistory].reverse()){const row=create('p',CSKDates.dateTime(entry.at)+' · '+workStatusLabel(entry.from)+' → '+workStatusLabel(entry.to)+(entry.correction?' · Pembetulan: '+entry.reason:''));if(entry.correction){const old=Object.entries(entry.before||{}).map(([key,value])=>({arrivedAt:'Diterima',pickupReadyAt:'Siap',completedAt:'Diambil'})[key]+' '+CSKDates.date(value)).join(' · ');if(old)row.append(create('small','Cap masa asal: '+old));}history.append(row);}host.append(history);}
@@ -7726,7 +7727,8 @@ function renderPhase1Metrics() {
 #booking-detail-modal .booking-work-choice small{display:block;font-size:12px;line-height:1.45;color:#657086;font-weight:400;margin-top:3px}
 #booking-detail-modal .booking-work-choice[data-selected=true]{background:#fff7e4;border-color:#d7b668}
 #booking-detail-modal .booking-work-choice[data-unavailable=true]{opacity:.65;cursor:not-allowed}
-#booking-detail-modal .booking-work-actions{position:sticky;bottom:0;background:#fff;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:2}
+#booking-detail-modal .booking-work-actions{flex-shrink:0;background:#fff;padding:8px 16px;border-top:1px solid #e1e5eb}
+#booking-detail-modal .booking-work-actions[hidden]{display:none!important}
 
 #booking-detail-modal .booking-work-trigger{width:100%;margin:8px 0 12px;border-color:#9c804a;background:#fff8e8;color:#172438;font-weight:650}
 #booking-detail-modal .booking-work-editor[hidden],#booking-detail-modal .booking-work-editor [hidden]{display:none!important}
@@ -7735,7 +7737,7 @@ function renderPhase1Metrics() {
 #booking-detail-modal .booking-work-editor textarea{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:10px;margin:6px 0 0;border:1px solid #bbc4d1;border-radius:7px;background:#fff;color:#172438;font:inherit;font-size:16px}
 #booking-detail-modal .booking-work-editor .booking-work-correction{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}
 #booking-detail-modal .booking-work-correction input{width:20px;height:20px;flex:0 0 20px;accent-color:#172438}
-#booking-detail-modal .booking-work-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#booking-detail-modal .booking-work-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:0}
 #booking-detail-modal .booking-work-actions button{min-height:44px;flex:1;padding:9px 12px;border:1px solid #c3cbd6;border-radius:7px;background:#fff;color:#172438;font:600 13px system-ui;cursor:pointer}
 #booking-detail-modal .booking-work-actions button.primary{flex-basis:100%;background:#172438;color:#ffd780;border-color:#172438}
 #booking-detail-modal .booking-work-note,#booking-detail-modal .booking-work-editor p,#booking-detail-modal .booking-work-feedback,#booking-detail-modal .booking-work-history{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
