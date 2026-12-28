@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isLegacyOwner() {
+      return request.auth != null
+        && request.auth.uid == get(/databases/$(database)/documents/config/legacyIntakeFreeze).data.ownerUid;
+    }
+
+    function validEnquiry() {
+      let fields = request.resource.data;
+      return fields.keys().hasAll(['name', 'phone', 'message', 'submittedAt'])
+        && fields.keys().hasOnly(['name', 'phone', 'message', 'submittedAt'])
+        && fields.name is string && fields.name.size() > 0 && fields.name.size() <= 100
+        && fields.phone is string && fields.phone.matches('^[+0-9][0-9 ()-]{7,29}$')
+        && fields.message is string && fields.message.size() > 0 && fields.message.size() <= 1000
+        && fields.submittedAt == request.time;
+    }
+
+    match /{collection}/{record} {
+      allow read: if collection in ['bookings', 'payments', 'expenses', 'stock', 'closures', 'config', 'ads'] && isLegacyOwner();
+    }
+
+
+    // Prototype: restore legacy-owner sync only. Keep ownership/freeze control read-only.
+    // Legacy documents use id:string|int, optional cloudRevision:int. Unknown existing
+    // fields may be retained on update; new fields must belong to the current client model.
+    // Public enquiry intake and all existing read permissions are unchanged.
+    function legacyKeys(collection) {
+      return collection == 'bookings' ? ['id','name','phone','car','plate','seatType','service','serviceItems','date','time','endDate','price','deposit','depositAmount','depositPaid','depositWaived','material','notes','customerSource','status','jobType','allowQuickJobsDuringJob','customerId','totalPaid','paymentStatus','paymentMethod','source','createdAt','updatedAt','cloudRevision','profitSchemaVersion','activeMinutesOverride','materialOverride','labourSession','capacityType','arrivedAt','pickupReadyAt','completedAt','actualActiveMinutes','activeMinutes','materialCost','paymentDate','daysAtShop','paymentMigratedV2','manualPaidAt','manualPayment','fiuuTranId','fiuuPaidAt','workStatusHistory']
+        : collection == 'payments' ? ['id','jobId','customerId','amount','date','method','source','createdAt','updatedAt','cloudRevision','voided','voidedAt','voidReason','correctionAudit','correctedAt','correctedBy','correctionReason','restoredAt','voidedAmount','dateEstimated']
+        : collection == 'expenses' ? ['id','category','desc','amount','date','receiptImage','reimbursed','createdAt','updatedAt','cloudRevision','reimbursedAt','notes']
+        : collection == 'stock' ? ['id','name','qty','unit','threshold','createdAt','updatedAt','cloudRevision']
+        : ['id','startDate','endDate','startTime','endTime','allDay','type','scope','reason','active','createdAt','updatedAt','cloudRevision'];
+    }
+// Targeted owner-only status history validator. Existing non-booking rules stay unchanged.
+// History entries are append-only; the new event must match old/new lifecycle snapshots.
+    function workState(d) {
+      let s = d.get('status', '');
+      return s == 'In Progress' && d.get('pickupReadyAt', null) != null ? 'Ready for Pickup'
+        : s in ['Confirmed','Booked'] ? 'Booking' : s == 'Complete' ? 'Completed' : s;
+    }
+    function normalWorkMove(a,b) {
+      return b in {'Enquiry':['Pending','Booking','Cancelled'],'Pending':['Booking','Postponed','Cancelled'],
+        'Booking':['In Progress','Postponed','Cancelled'],'In Progress':['Ready for Pickup','Postponed','Cancelled'],
+        'Ready for Pickup':['Completed','Postponed','Cancelled'],'Postponed':['Booking','Pending','Cancelled']}.get(a,[]);
+    }
+    function correctedWorkMove(a,b) {
+      return b in {'Pending':['Enquiry'],'Booking':['Enquiry','Pending'],'In Progress':['Enquiry','Pending','Booking'],
+        'Ready for Pickup':['Enquiry','Pending','Booking','In Progress'],
+        'Completed':['Pending','Booking','In Progress','Ready for Pickup','Postponed'],
+        'Cancelled':['Enquiry','Pending','Booking','Postponed'],'Postponed':['Enquiry']}.get(a,[]);
+    }
+    function utcEvent(s) {
+      return s is string && s.matches('^[12][0-9]{3}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{3}Z$');
+    }
+    function instant(s) {
+      return timestamp.date(int(s[0:4]),int(s[5:7]),int(s[8:10]))
+        + (s.size() == 10 ? duration.value(-8,'h')
+          : duration.value(int(s[11:13]),'h') + duration.value(int(s[14:16]),'m')
+            + duration.value(int(s[17:19]),'s') + duration.value(int(s[20:23]),'ms'));
+    }
+    function civilDate(s) {
+      return timestamp.date(int(s[0:4]),int(s[5:7]),int(s[8:10]));
+    }
+    function orderedWorkDates(a,b) {
+      return a == null || b == null || (a.size() == 10
+        ? (a <= b[0:10] || (b.size() > 10 && b[11:13] >= '16' && civilDate(a) == civilDate(b) + duration.value(1,'d')))
+        : b.size() == 10 ? (a[0:10] < b || (a[0:10] == b && a[11:13] < '16') || (a[11:13] >= '16' && civilDate(a) + duration.value(1,'d') <= civilDate(b)))
+        : a <= b);
+    }
+    function workSnapshot(s,d) {
+      return s is map && s.keys().hasOnly(['arrivedAt','pickupReadyAt','completedAt'])
+        && s.get('arrivedAt',null) == d.get('arrivedAt',null)
+        && s.get('pickupReadyAt',null) == d.get('pickupReadyAt',null)
+        && s.get('completedAt',null) == d.get('completedAt',null);
+    }
+    function workMilestones(e) {
+      let b = e.before;
+      let a = e.after;
+      return (e.to in ['Enquiry','Pending','Booking','Postponed','Cancelled'] ? a.size() == 0
+          : e.to == 'In Progress' ? a.keys().hasOnly(['arrivedAt'])
+            && a.get('arrivedAt',null) == b.get('arrivedAt',e.at)
+          : e.to == 'Ready for Pickup' ? !('completedAt' in a)
+            && a.get('arrivedAt',null) == b.get('arrivedAt',null)
+            && a.get('pickupReadyAt',null) == b.get('pickupReadyAt',e.at)
+          : e.to == 'Completed' && 'pickupReadyAt' in b
+            && a.get('arrivedAt',null) == b.get('arrivedAt',null)
+            && a.get('pickupReadyAt',null) == b.pickupReadyAt
+            && a.get('completedAt',null) == b.get('completedAt',e.at));
+    }
+    function validWorkEntry(e,old,d) {
+      let eventTime = instant(e.at);
+      return e is map && e.keys().hasAll(['from','to','at','correction','reason','ownerUid','before','after'])
+        && e.keys().hasOnly(['from','to','at','correction','reason','ownerUid','before','after'])
+        && e.ownerUid == request.auth.uid && e.correction is bool && e.reason is string
+        && e.from == workState(old)
+        && d.status == (e.to == 'Ready for Pickup' ? 'In Progress' : e.to)
+        && (e.correction ? correctedWorkMove(e.from,e.to) && e.reason.trim().size() >= 5 && e.reason.size() <= 300
+          : normalWorkMove(e.from,e.to) && e.reason == '')
+        && utcEvent(e.at) && eventTime.month() == int(e.at[5:7]) && eventTime.day() == int(e.at[8:10]) && eventTime <= request.time + duration.value(5,'m')
+        && d.get('profitSchemaVersion',null) == (e.to == 'Completed' ? 1 : old.get('profitSchemaVersion',null))
+        && workSnapshot(e.before,old) && workSnapshot(e.after,d) && workMilestones(e)
+        && (!e.correction || orderedWorkDates(e.before.get('completedAt',e.before.get('pickupReadyAt',e.before.get('arrivedAt',null))),e.at))
+        && orderedWorkDates(e.after.get('arrivedAt',null),e.after.get('pickupReadyAt',null))
+        && orderedWorkDates(e.after.get('pickupReadyAt',null),e.after.get('completedAt',null))
+        && orderedWorkDates(e.after.get('completedAt',e.after.get('pickupReadyAt',e.after.get('arrivedAt',null))),e.at);
+    }
+    function appendedWorkHistory(old,d) {
+      let before = old.get('workStatusHistory',[]);
+      let after = d.get('workStatusHistory',[]);
+      let e = after[after.size()-1];
+      return before is list && after is list && after.size() == before.size()+1
+        && after == before.concat([e])
+        && (before.size() == 0 || e.at >= before[before.size()-1].at)
+        && validWorkEntry(e,old,d)
+        && d.diff(old).affectedKeys().hasOnly(['status','arrivedAt','pickupReadyAt','completedAt','workStatusHistory','cloudRevision','profitSchemaVersion'])
+        && d.get('cloudRevision',0) == old.get('cloudRevision',0)+1;
+    }
+    function validBookingHistory() {
+      let d = request.resource.data;
+      return request.method == 'create' ? d.get('workStatusHistory',[]) == []
+        : d.get('workStatusHistory',[]) == resource.data.get('workStatusHistory',[])
+          ? (!('workStatusHistory' in resource.data) && !('workStatusHistory' in d)
+            || ('workStatusHistory' in d && !d.diff(resource.data).affectedKeys().hasAny(['status','arrivedAt','pickupReadyAt','completedAt'])))
+          : appendedWorkHistory(resource.data,d);
+    }
+
+    function validLegacyRecord(collection) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id']) && (d.id is int || d.id is string)
+        && d.keys().hasOnly(request.method == 'update' ? resource.data.keys().concat(legacyKeys(collection)) : legacyKeys(collection))
+        && (!('cloudRevision' in d) || (d.cloudRevision is int && d.cloudRevision >= 0))
+        && (collection != 'payments' || (d.keys().hasAll(['jobId','amount']) && (d.jobId is int || d.jobId is string) && d.amount is number && d.amount >= 0))
+        && (collection != 'expenses' || (d.keys().hasAll(['amount']) && d.amount is number && d.amount >= 0))
+        && (collection != 'stock' || (d.keys().hasAll(['qty']) && d.qty is number && d.qty >= 0));
+    }
+    match /{collection}/{record} {
+      allow create, update: if collection in ['bookings','payments','expenses','stock','closures']
+        && isLegacyOwner() && validLegacyRecord(collection)
+        && (collection != 'bookings' || validBookingHistory());
+    }
+    function validClosedDates() {
+      return request.resource.data.keys().hasOnly(['dates']) && request.resource.data.dates is list;
+    }
+    match /config/closedDates {
+      allow create, update: if isLegacyOwner() && validClosedDates();
+    }
+
+    match /enquiries/{enquiry} {
+      allow read: if isLegacyOwner();
+      allow create: if validEnquiry();
+    }
+  }
+}

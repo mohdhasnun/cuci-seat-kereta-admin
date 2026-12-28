@@ -1,0 +1,7 @@
+/firebase-debug.log
+/firestore-debug.log
+/ui-debug.log
+/.firebase/
+/uat/history-rules/firestore.rules
+/uat/history-rules/*-debug.log
+/uat/history-rules/.firebase/

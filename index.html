@@ -3047,7 +3047,7 @@ function renderPhase1Metrics() {
       const resolutionErrors = [];
       try {
         for (const { coll, local } of conflicts) {
-          if (automatic && coll === 'closures') continue;
+          if (automatic && (coll === 'closures' || (coll === 'bookings' && local.workStatusHistory?.length))) continue;
           try {
           const db = firebase.firestore();
           const ref = db.collection(coll).doc(String(local.id));
@@ -3138,6 +3138,12 @@ function renderPhase1Metrics() {
       try {
       for (const b of state.bookings) {
         if (b._synced === false && !b._syncConflict) {
+          // Retained work-status writes require an explicit review; never replay in the background.
+          if (b.workStatusHistory?.length) {
+            if (!manual) continue;
+            const event=b.workStatusHistory[b.workStatusHistory.length-1];
+            if (!confirm('Semak perubahan status tertangguh: '+workStatusLabel(event.from)+' → '+workStatusLabel(event.to)+'\n'+(event.correction?'Sebab: '+event.reason+'\n':'')+'Hantar rekod booking ini sahaja melalui semakan versi cloud? Rekod bayaran tidak diubah.')) continue;
+          }
           const ok = await fbSet('bookings', b.id, b);
           if (ok) { b._synced = true; pushed++; }
         }
