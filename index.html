@@ -1561,8 +1561,19 @@
 
       <!-- Add Booking -->
       <section id="add-booking" class="page">
+        <link rel="stylesheet" href="./smart-paste-booking.css">
         <div class="booking-page-head"><button type="button" class="booking-form-back" onclick="cancelBookingEdit()" aria-label="Kembali ke tempahan">←</button><div><h2 class="section-title" id="add-booking-title">Tempahan Baharu</h2><p class="section-subtitle" id="booking-subtitle">Rekod pelanggan, servis dan tempahan dengan mudah.</p><p id="booking-edit-meta" class="booking-edit-meta" hidden></p></div><button type="button" class="booking-wa-button" onclick="openBookingQuickReply()">WhatsApp</button></div>
         <div class="booking-journey" role="group" aria-label="Tahap pelanggan"><button type="button" data-journey="Enquiry" onclick="selectBookingJourney('Enquiry')">💬 Enquiry</button><button type="button" data-journey="Quotation" onclick="selectBookingJourney('Quotation')">📄 Quotation</button><button type="button" data-journey="Booking" onclick="selectBookingJourney('Booking')">📅 Booking</button></div>
+        <section id="smart-paste-booking" aria-label="Smart Paste Booking">
+          <div class="smart-paste-top"><div><strong>Smart Paste Booking</strong><p>Paste WhatsApp → Auto Isi → Semak → Simpan</p></div><button type="button" class="smart-paste-primary" data-paste-open aria-expanded="false" aria-controls="smart-paste-panel">Paste WhatsApp</button></div>
+          <div id="smart-paste-panel" data-paste-panel hidden>
+            <label for="smart-paste-message">Mesej booking WhatsApp</label><textarea id="smart-paste-message" rows="6" maxlength="20000" placeholder="Tampal mesej pelanggan di sini…" autocomplete="off" spellcheck="false"></textarea>
+            <p>Diproses pada peranti sahaja. Mesej asal tidak disimpan. Tampal secara manual di ruang ini.</p>
+            <button type="button" class="smart-paste-primary" data-paste-parse>Auto Isi · Semak</button> <button type="button" data-paste-clear>Batal &amp; padam teks</button>
+            <div data-paste-review hidden></div>
+          </div>
+          <p data-paste-note role="status" aria-live="polite" tabindex="-1"></p>
+        </section>
         <form onsubmit="saveBooking(event)" class="form-group" novalidate><p id="booking-validation-summary" class="booking-validation-summary" role="alert" hidden></p>
           <div class="form-section">
             <div class="form-section-title">Tahap pelanggan</div>
@@ -5628,6 +5639,7 @@ function renderPhase1Metrics() {
 
     // Buka borang KOSONG untuk booking baru (reset mod edit dulu)
     function newBooking() {
+      document.dispatchEvent(new Event('booking-paste-reset'));
       resetEditMode();
       const form = document.querySelector('#add-booking form');
       if (form) form.reset();
@@ -5657,6 +5669,7 @@ function renderPhase1Metrics() {
     }
 
     function editBooking(id) {
+      document.dispatchEvent(new Event('booking-paste-reset'));
       const booking = state.bookings.find(b => b.id == id);
       if (booking) {
         walkInConversionId = null;
@@ -7304,7 +7317,47 @@ function renderPhase1Metrics() {
     });
     document.addEventListener('click',event=>{if(!document.getElementById('booking-detail-modal').hidden&&!event.target.closest('.booking-detail-overflow'))toggleBookingDetailMenu(false);});
 
+    window.CSKBookingPasteAdapter = {
+      canUse: () => editingBookingId === null && bookingConversionId === null && walkInConversionId === null && !bookingSaveInFlight,
+      loading: () => cloudUiLoading || homeBookingDataState !== 'ready' || !cloudUiVerified,
+      records: () => [
+        ...state.bookings.map(b=>({...b,customerId:b.customerId || customerIdFor(b.phone,b.id)})),
+        ...(state.customers || []).map(c=>({...c,customerId:c.id}))
+      ],
+      apply(data, customer) {
+        if (!this.canUse() || this.loading()) throw new Error('Booking is not ready for Smart Paste');
+        for (const key of ['name','phone','car','plate','date']) document.getElementById(key).value=data[key];
+        selectedCustomerIdentity=customer?{id:customer.id,phone:normalizePhone(data.phone)}:null;
+        if(customer)document.getElementById('source-select').value='Repeat Customer';
+        document.getElementById('customer-matches').replaceChildren();
+        const time=document.getElementById('time');
+        time.querySelectorAll('[data-smart-paste-time]').forEach(option=>option.remove());
+        let label='';
+        if(data.time){const [h,m]=data.time.split(':');label=(Number(h)%12||12)+':'+m+(Number(h)>=12?' PM':' AM');}
+        if(label&&!Array.from(time.options).some(o=>o.value===label)){
+          const option=document.createElement('option');option.value=label;option.textContent=label;option.dataset.smartPasteTime='true';time.append(option);
+        }
+        time.value=label;
+        // Import the quoted service as one editable item, not guessed catalogue matches/prices.
+        if(data.service)buildServiceChecklist([{name:data.service,price:data.price===''?null:Number(data.price)}]);
+        document.getElementById('deposit').value=data.deposit;
+        // Do not read, infer or create payments. A new booking remains Pending/Enquiry.
+        document.getElementById('deposit-paid').value='';
+        document.getElementById('deposit-method').value='';
+        document.getElementById('deposit-waive').checked=false;
+        document.getElementById('deposit-waiver-reason').value='';
+        selectBookingJourney('Booking');syncDateDisplay();updateCapacityPreview();recalcTotal();updateBookingReview();
+        return data.price===''?'Harga belum diberikan — isi harga servis sebelum simpan.':'Harga petikan telah diisi; semak servis sebelum simpan.';
+      }
+    };
     document.addEventListener('DOMContentLoaded', initBookingWizard);
+    document.addEventListener('DOMContentLoaded',()=>{
+      const page=document.getElementById('add-booking');
+      new MutationObserver(()=>{
+        if(!page.classList.contains('active'))document.dispatchEvent(new Event('booking-paste-reset'));
+        document.dispatchEvent(new Event('booking-paste-mode'));
+      }).observe(page,{attributes:true,attributeFilter:['class']});
+    });
     window.addEventListener('beforeunload', event => { if (editingBookingId !== null && bookingEditSnapshot && bookingFormSnapshot() !== bookingEditSnapshot) { event.preventDefault(); event.returnValue=''; } });
   </script>
 
@@ -8025,6 +8078,7 @@ function renderPhase1Metrics() {
   </div>
 </dialog>
 <script type="module" src="./booking-status-menu.js"></script>
+<script type="module" src="./smart-paste-booking.js"></script>
 </body></html>
 
 

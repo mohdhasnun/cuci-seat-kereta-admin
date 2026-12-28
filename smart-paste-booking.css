@@ -1,0 +1,23 @@
+#smart-paste-booking{margin:0 0 18px;border:1px solid #dec78e;border-radius:12px;background:#fffdf6;padding:14px;color:#172438}
+#smart-paste-booking [hidden]{display:none!important}
+#smart-paste-booking button{min-height:44px;padding:10px 16px;border-radius:8px;cursor:pointer;font:inherit;font-weight:650}
+#smart-paste-booking .smart-paste-primary{background:#172438;color:#ffd780;border:1px solid #172438}
+#smart-paste-booking .smart-paste-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#smart-paste-booking .smart-paste-top p{margin:4px 0;font-size:13px;color:#657086}
+#smart-paste-booking h3{font-size:17px;margin:16px 0 12px}
+#smart-paste-booking textarea,#smart-paste-booking input:not([type=checkbox]):not([type=radio]){box-sizing:border-box;width:100%;min-height:44px;padding:10px;border:1px solid #b9c3d1;border-radius:7px;background:#fff;font:inherit;font-size:16px;margin:5px 0}
+#smart-paste-booking textarea{resize:vertical}
+#smart-paste-booking [data-paste-panel]{margin-top:14px}
+#smart-paste-booking .smart-paste-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#smart-paste-booking .smart-paste-grid>div:nth-child(5){grid-column:1/-1}
+#smart-paste-booking label{font-size:13px;font-weight:600}
+#smart-paste-booking small{display:block;line-height:1.5;color:#854d0e}
+#smart-paste-booking .smart-paste-warning input,#smart-paste-booking .smart-paste-warning textarea{border-color:#d9a540;background:#fffcf2}
+#smart-paste-booking .smart-paste-safety{background:#fff2d4;border-radius:7px;padding:10px}
+#smart-paste-booking p{font-size:13px;line-height:1.5}
+#smart-paste-booking .smart-paste-customers{border:1px solid #d5dce6;border-radius:8px;padding:12px;margin:12px 0;min-width:0}
+#smart-paste-booking .smart-paste-customers label,#smart-paste-booking .smart-paste-confirm{display:flex;align-items:center;gap:10px;min-height:44px;line-height:1.5}
+#smart-paste-booking input[type=checkbox],#smart-paste-booking input[type=radio]{width:20px;height:20px;flex:0 0 20px;accent-color:#172438}
+#smart-paste-booking [data-paste-note]{color:#765017;margin:8px 0 0}
+#smart-paste-booking button:focus-visible,#smart-paste-booking input:focus-visible,#smart-paste-booking textarea:focus-visible{outline:3px solid #c59c41;outline-offset:2px}
+@media(max-width:600px){#smart-paste-booking{padding:12px}.smart-paste-top{flex-wrap:wrap}#smart-paste-booking .smart-paste-top button{width:100%}#smart-paste-booking .smart-paste-grid{grid-template-columns:1fr}#smart-paste-booking [data-paste-apply]{width:100%}}
