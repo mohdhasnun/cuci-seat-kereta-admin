@@ -120,3 +120,17 @@ One focused regression run: `node --test tests/smart-paste.test.mjs tests/bookin
 
 Ready for owner-authorized production deployment with accepted UAT limitations.
 Approval is still required; nothing has been pushed or deployed in this checkpoint.
+
+## Production release: smart-paste-booking-v1.0.0
+
+Owner authorized deployment of `aef420f`. The final requested formatting check
+identified and corrected emoji-prefixed label recognition and section boundaries
+without changing the accepted UI. Decorated and undecorated official-template
+fixtures now produce identical values. Release checks: **23 passed, 0 failed**.
+
+Release includes approved normalization and UX work. Authentication, authorization,
+Firestore rules, Worker integrations, and business-data migrations are unchanged.
+Production smoke checks are read-only; no synthetic bookings or payments are saved.
+Installed PWAs retain the existing network-first HTML update behavior on online reopen.
+Rollback checkpoint: `rollback/smart-paste-booking-v1.0.0` (previous production tip).
+RM0 additional infrastructure or monthly cost.

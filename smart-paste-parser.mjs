@@ -96,8 +96,11 @@ export function parseBooking(input) {
   const warn=(key,message)=>{(issues[key]??=[]).push(message);};
   let active=null;
   for(const line of text.split('\n')){
-    const match=line.match(labelRE);
+    // Decorations are ignored for label/heading recognition only, never for values.
+    const labelLine=line.replace(/^[^\p{L}\p{N}]+/u,'').trim();
+    const match=labelLine.match(labelRE);
     if(match){active=lookup.get(match[1].toLowerCase());(raw[active]??=[]).push(match[2].trim());continue;}
+    if(/^(?:(?:maklumat|butiran)\s+(?:pelanggan|customer|kenderaan|kereta|tempahan|booking|servis|bayaran)|(?:customer|vehicle|booking|appointment|payment)\s+(?:details|information)|servis|services|(?:tarikh|harga)\s*(?:&|dan|and|\/)\s*(?:masa|deposit)|jadual\s+tempahan|janji\s+temu|CSK\s+(?:official\s+)?booking\s+template\b.*)\s*[:：]?$/i.test(labelLine)){active=null;continue;}
     if(!line.trim()){active=null;continue;}
     if(/^(deposit\b|baik\b|booking\b|thank|terima kasih|nota\b)/i.test(line)){active=null;continue;}
     if(active&&(active==='service'||active==='car'||!raw[active].at(-1)))raw[active][raw[active].length-1]+=(raw[active].at(-1)?'\n':'')+line.trim();

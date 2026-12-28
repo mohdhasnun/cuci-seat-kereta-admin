@@ -14,6 +14,11 @@ Servis: Cucian bumbung &amp; stain treatment
 Deposit RM50 diperlukan untuk pengesahan booking.`;
 const canonicalRows=[['Nama','  ahmad  bin ali  '],['No. telefon','0123456789'],['Model kereta','Bezza'],['No. plat','vxx-1234'],['Servis','Cucian bumbung & stain treatment'],['Tarikh','17/01/2027 (Ahad)'],['Masa','9.30 pagi'],['Harga','RM150'],['Deposit','RM50']];
 const canonical=canonicalRows.map(([label,value])=>label+': '+value).join('\n');
+test('official template headings and emoji-decorated WhatsApp labels do not become field values',()=>{
+  const text='*📋 CSK Official Booking Template v1.0*\n*👤 Maklumat Pelanggan*\n👤 *Nama:* ahmad bin ali\n📞 *No. telefon:* 0123456789\n*🚗 Maklumat Kenderaan*\n🚘 Model kereta: Bezza\n🔢 No. plat: vxx-1234\n*🧼 Servis*\n🧽 Servis: Cucian bumbung &amp; stain treatment\n*📅 Tarikh & Masa*\n📅 Tarikh: 17 Januari 2027 (Ahad)\n⏰ Masa: 9.30 pagi\n*💰 Harga & Deposit*\n💵 Harga: RM150\n💰 Deposit: RM50';
+  assert.deepEqual(parseBooking(text),parseBooking(canonical));
+  assert.deepEqual(parseBooking(text.replace(/^[^\p{L}\p{N}*]*\*?(?=(?:Nama|No\.|Model|Servis:|Tarikh:|Masa:|Harga:|Deposit:))/gmu,'')),parseBooking(canonical));
+});
 test('CSK Sales Assistant canonical template supports inline/next-line values and flags unfilled fields',()=>{
   const expected={name:'AHMAD BIN ALI',phone:'60123456789',car:'Bezza',plate:'VXX 1234',service:'Cucian bumbung & stain treatment',date:'2027-01-17',time:'09:30',price:'150',deposit:'50'};
   for(const text of [canonical,canonicalRows.map(([label,value])=>label+':\n'+value).join('\n')]){
