@@ -75,3 +75,29 @@ Deposit diminta: RM50
 ```
 
 Two synthetic customers deliberately share that plate to exercise conflict handling.
+
+## Shared normalization included in final UX refinement
+
+- `booking-normalization.js` supplies the same name/plate functions to manual
+  New Booking blur/save handlers, customer selection, and Smart Paste review/apply.
+  Names are uppercase with trimmed, single whitespace. Only explicit form saves
+  persist the normalized values; no load-time migration or historical bulk update.
+- Recognized letter-prefix/1–4-digit/optional-letter-suffix plates receive a single
+  prefix/number space; leading zeros and suffix letters survive. Mixed special
+  series and diplomatic numeric-group formats are conservatively preserved.
+  Matching ignores normalized spacing/separators without rewriting source records.
+- Malay and English confirmation sentences populate the existing date and time
+  fields as Malaysia civil date/time. The parser uses `Asia/Kuala_Lumpur` for
+  weekday verification, independent of the device timezone. Numeric date ambiguity,
+  conflicting accompanying weekdays and missing times retain review warnings.
+- Existing 16 regression tests retained (name expectations updated to uppercase),
+  plus five focused normalization/date/manual-entry tests: all 21 pass.
+- Browser: manual ` ahmad  bin ali ` → `AHMAD BIN ALI`, `vxx-1234` → `VXX 1234`;
+  mismatched Monday/17 January 2027 flagged; matching Sunday date and 9.30 pagi
+  populate `2027-01-17` / `9:30 AM`. Legacy mixed-case customer identity still
+  requires selection and matches correctly. Requested deposit stays RM50 and
+  received payment blank; no save or financial write performed in this check.
+- Responsive 320 × 568 and 390 × 844 checks retain zero document overflow, collapsed
+  source text, highlighted missing price and 44px confirmation action.
+
+Production unchanged. No new infrastructure, dependencies or monthly cost.

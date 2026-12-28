@@ -1,4 +1,9 @@
 // Plain-text only. No network, DOM rendering, storage or inferred prices/payments.
+import './booking-normalization.js';
+export const normalizeName=globalThis.CSKBookingNormalize.name;
+export const normalizePlate=globalThis.CSKBookingNormalize.plate;
+export const plateMatchKey=globalThis.CSKBookingNormalize.plateKey;
+export const BOOKING_TIME_ZONE='Asia/Kuala_Lumpur';
 export const fields = {
   name: 'Nama pelanggan', phone: 'Nombor telefon', car: 'Jenama / model kereta',
   plate: 'No. plat', service: 'Servis', date: 'Tarikh', time: 'Masa',
@@ -28,7 +33,6 @@ export function plainText(input) {
   }).replace(/\r\n?/g,'\n').replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g,'').replace(/[*_~`]/g,'').replace(/^[ \t]*[•>]+[ \t]*/gm,'').trim();
 }
 export function normalizePhone(value) { return String(value||'').replace(/\D/g,'').replace(/^0060/,'60').replace(/^0/,'60'); }
-export function normalizePlate(value) { return String(value||'').trim().replace(/\s+/g,' ').toUpperCase(); }
 const months = 'januari january jan|februari february feb|mac march mar|april apr|mei may|jun june|julai july jul|ogos august aug|september sept sep|oktober october oct|november nov|disember december dec'.split('|');
 const monthLookup = new Map(months.flatMap((s,i)=>s.split(' ').map(name=>[name,i+1])));
 const monthPattern = [...monthLookup.keys()].sort((a,b)=>b.length-a.length).join('|');
@@ -37,20 +41,38 @@ function validDate(year,month,day) {
   return +year>=1900&&+year<=2199&&d.getUTCFullYear()===+year&&d.getUTCMonth()===+month-1&&d.getUTCDate()===+day ? `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}` : '';
 }
 function dates(text) {
-  const found=[], add=(raw,y,m,d)=>found.push({raw,value:validDate(y,m,d)});
-  for(const m of text.matchAll(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g))add(m[0],m[1],m[2],m[3]);
-  for(const m of text.matchAll(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\b/g))add(m[0],m[3],m[2],m[1]);
-  for(const m of text.matchAll(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+('+monthPattern+')\\s+(\\d{4})\\b','gi')))add(m[0],m[3],monthLookup.get(m[2].toLowerCase()),m[1]);
-  for(const m of text.matchAll(new RegExp('\\b('+monthPattern+')\\s+(\\d{1,2})(?:st|nd|rd|th)?[,]?\\s+(\\d{4})\\b','gi')))add(m[0],m[3],monthLookup.get(m[1].toLowerCase()),m[2]);
+  const found=[], add=(m,y,month,day)=>found.push({raw:m[0],index:m.index,value:validDate(y,month,day)});
+  for(const m of text.matchAll(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g))add(m,m[1],m[2],m[3]);
+  for(const m of text.matchAll(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\b/g))add(m,m[3],m[2],m[1]);
+  for(const m of text.matchAll(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+('+monthPattern+')[,]?\\s+(\\d{4})\\b','gi')))add(m,m[3],monthLookup.get(m[2].toLowerCase()),m[1]);
+  for(const m of text.matchAll(new RegExp('\\b('+monthPattern+')\\s+(\\d{1,2})(?:st|nd|rd|th)?[,]?\\s+(\\d{4})\\b','gi')))add(m,m[3],monthLookup.get(m[1].toLowerCase()),m[2]);
   return found;
 }
+const weekdays=['ahad sunday sun','isnin monday mon','selasa tuesday tues tue','rabu wednesday wed','khamis thursday thurs thu','jumaat jumat friday fri','sabtu saturday sat'];
+const weekdayLookup=new Map(weekdays.flatMap((row,index)=>row.split(' ').map(word=>[word,index])));
+function weekdayConflict(text,ds) {
+  const formatter=new Intl.DateTimeFormat('en-US',{timeZone:BOOKING_TIME_ZONE,weekday:'long'});
+  for(const match of text.matchAll(new RegExp('\\b('+[...weekdayLookup.keys()].sort((a,b)=>b.length-a.length).join('|')+')\\b','gi'))){
+    for(const date of ds){
+      if(!date.value)continue;
+      const end=date.index+date.raw.length, wordEnd=match.index+match[0].length;
+      const gap=match.index>=end?text.slice(end,match.index):wordEnd<=date.index?text.slice(wordEnd,date.index):null;
+      // Only a weekday directly accompanying a date, not unrelated business hours.
+      if(gap===null||gap.length>24||!/^\s*[(),.\-\s]*(?:hari\s*)?$/i.test(gap))continue;
+      const actual=weekdayLookup.get(formatter.format(new Date(date.value+'T12:00:00+08:00')).toLowerCase());
+      if(actual!==weekdayLookup.get(match[0].toLowerCase()))return true;
+    }
+  }
+  return false;
+}
 function times(text, labelled=false) {
-  const pattern=/(?:\b(?:jam|pukul|at)\s+)?\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|pagi|tengah\s*hari|petang|malam|hrs?|hours?)\b|\b(\d{1,2})[:.](\d{2})\b/gi;
+  const pattern=/(?:\b(?:jam|pukul|at)\s+)?\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?|pagi|tengah\s*hari|petang|malam|(?:in\s+the\s+)?(?:morning|afternoon|evening)|(?:at\s+)?night|hrs?|hours?)\b|\b(\d{1,2})[:.](\d{2})\b/gi;
   const result=[];
   for(const m of text.matchAll(pattern)){
     // A full numeric date is not a time (e.g. 17.01.2027).
     if(/[/.\-]\d/.test(text.slice(m.index+m[0].length,m.index+m[0].length+3))||/\d[/.\-]$/.test(text.slice(Math.max(0,m.index-3),m.index)))continue;
     let h=Number(m[1]??m[4]),min=Number(m[2]??m[5]??0),period=(m[3]||'').toLowerCase().replace(/[.\s]/g,'');
+    period=({morning:'am',inthemorning:'am',afternoon:'pm',intheafternoon:'pm',evening:'pm',intheevening:'pm',night:'malam',atnight:'malam'})[period]||period;
     if(!m[3]&&!labelled&&!/\b(?:jam|pukul|at)\s*$/i.test(text.slice(Math.max(0,m.index-8),m.index)))continue;
     let issue='';
     if(period&&!/^h/.test(period)){
@@ -81,7 +103,7 @@ export function parseBooking(input) {
     if(active&&(active==='service'||active==='car'||!raw[active].at(-1)))raw[active][raw[active].length-1]+=(raw[active].at(-1)?'\n':'')+line.trim();
   }
   for(const key of ['name','phone','plate','car','service']){
-    const list=[...new Set((raw[key]||[]).filter(Boolean))];
+    const list=[...new Set((raw[key]||[]).map(v=>key==='name'?normalizeName(v):key==='plate'?normalizePlate(v):v).filter(Boolean))];
     values[key]=list.length===1?list[0]:'';
     if(list.length>1)warn(key,'Beberapa nilai ditemui: '+list.join(' / ')+'. Pilih dan isi nilai yang betul.');
   }
@@ -97,6 +119,7 @@ export function parseBooking(input) {
   values.date=uniqueDates.length===1?uniqueDates[0]:'';
   if(ds.some(d=>/^(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{4}$/.test(d.raw)&&Number(d.raw.split(/[/.\-]/)[0])<=12&&Number(d.raw.split(/[/.\-]/)[1])<=12&&Number(d.raw.split(/[/.\-]/)[0])!==Number(d.raw.split(/[/.\-]/)[1])))warn('date','Format angka ditafsir hari/bulan/tahun (Malaysia). Sahkan susunan hari dan bulan.');
   if(ds.some(d=>!d.value)||uniqueDates.length>1)warn('date','Tarikh tidak sah atau beberapa tarikh ditemui. Sahkan tarikh janji temu.');
+  if(weekdayConflict(text,ds))warn('date','Hari tidak sepadan dengan tarikh. Sahkan tarikh atau hari yang betul sebelum isi borang.');
   if(!ds.length&&/\b(esok|tomorrow|today|hari ini|\d{1,2}[/.\-]\d{1,2})\b/i.test(raw.date?.join(' ')||text))warn('date','Tarikh tidak lengkap / relatif. Isi tarikh penuh termasuk tahun.');
   const ts=[...times(text),...(raw.time?times(raw.time.join('\n'),true):[])], uniqueTimes=[...new Set(ts.map(t=>t.value).filter(Boolean))];
   values.time=uniqueTimes.length===1?uniqueTimes[0]:'';
@@ -117,11 +140,11 @@ export function parseBooking(input) {
   return {values,issues};
 }
 export function matchCustomers(values, records) {
-  const phone=normalizePhone(values.phone),plate=normalizePlate(values.plate).replace(/\s/g,'');
+  const phone=normalizePhone(values.phone),plate=plateMatchKey(values.plate);
   const found=new Map();
   for(const record of records){
     const phoneMatch=!!phone&&normalizePhone(record.phone)===phone;
-    const plateMatch=!!plate&&[record.plate,...(record.plates||[])].some(p=>normalizePlate(p).replace(/\s/g,'')===plate);
+    const plateMatch=!!plate&&[record.plate,...(record.plates||[])].some(p=>plateMatchKey(p)===plate);
     if(!phoneMatch&&!plateMatch)continue;
     const id=String(record.customerId||record.id||normalizePhone(record.phone));
     const prior=found.get(id);

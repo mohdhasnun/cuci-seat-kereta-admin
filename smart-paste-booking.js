@@ -1,4 +1,4 @@
-import {fields,parseBooking,normalizePhone,normalizePlate,matchCustomers} from './smart-paste-parser.mjs';
+import {fields,parseBooking,normalizeName,normalizePhone,normalizePlate,matchCustomers} from './smart-paste-parser.mjs';
 const root=document.getElementById('smart-paste-booking');
 const panel=root.querySelector('[data-paste-panel]'),raw=root.querySelector('textarea'),review=root.querySelector('[data-paste-review]');
 const note=root.querySelector('[data-paste-note]');
@@ -7,7 +7,7 @@ const bookingForm=document.querySelector('#add-booking form'),open=root.querySel
 let parsed=null, matching=[], selected=null;
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const inputFor=key=>root.querySelector('[data-field="'+key+'"]');
-const values=()=>Object.fromEntries(Object.keys(fields).map(key=>[key,inputFor(key).value.trim()]));
+const values=()=>Object.fromEntries(Object.keys(fields).map(key=>[key,key==='name'?normalizeName(inputFor(key).value):key==='plate'?normalizePlate(inputFor(key).value):inputFor(key).value.trim()]));
 function sourceOpen(visible){source.hidden=!visible;edit.setAttribute('aria-expanded',String(visible));}
 function reset(){raw.value='';review.replaceChildren();review.hidden=true;panel.hidden=true;parsed=null;selected=null;note.textContent='';sourceOpen(true);edit.hidden=true;open.hidden=false;bookingForm.hidden=false;open.setAttribute('aria-expanded','false');}
 function matchesChanged(){
@@ -32,6 +32,7 @@ function showReview(){
   parsed=parseBooking(raw.value);review.replaceChildren();review.hidden=false;selected=null;
   sourceOpen(false);edit.hidden=false;open.hidden=true;bookingForm.hidden=true;
   const title=node('h3','Semak maklumat booking');review.append(title);
+  review.append(node('p','Tarikh & masa mengikut waktu Malaysia (Asia/Kuala_Lumpur).'));
   const grid=node('div');grid.className='smart-paste-grid';
   for(const [key,label] of Object.entries(fields)){
     const wrap=node('div'),caption=node('label',label),input=node(key==='service'?'textarea':'input');
@@ -43,6 +44,7 @@ function showReview(){
     input.value=parsed.values[key]||'';wrap.append(caption,input);
     if(parsed.issues[key]){wrap.className='smart-paste-warning';const hint=node('small',parsed.issues[key].join(' '));hint.id=input.id+'-hint';input.setAttribute('aria-describedby',hint.id);wrap.append(hint);}
     input.addEventListener('input',()=>{if(['phone','plate','name'].includes(key))matchesChanged();});
+    if(['name','plate'].includes(key))input.addEventListener('blur',()=>{input.value=key==='name'?normalizeName(input.value):normalizePlate(input.value);});
     grid.append(wrap);
   }
   review.append(grid);
@@ -61,7 +63,7 @@ function applyValues(){
   if(JSON.stringify(fresh)!==JSON.stringify(matching)){matchesChanged();return fail('Padanan pelanggan berubah. Sahkan padanan terkini dahulu.');}
   if(matching.length&&!selected)return fail('Pilih atau sahkan pelanggan yang sepadan dahulu.');
   const chosen=matching.find(m=>m.id===selected);
-  if(chosen&&(normalizePhone(chosen.phone)!==normalizePhone(data.phone)||String(chosen.name).trim().toLowerCase()!==data.name.toLowerCase()))return fail('Nama / telefon tidak sepadan dengan pelanggan dipilih. Betulkan medan semakan atau pilih rekod yang betul.');
+  if(chosen&&(normalizePhone(chosen.phone)!==normalizePhone(data.phone)||normalizeName(chosen.name)!==normalizeName(data.name)))return fail('Nama / telefon tidak sepadan dengan pelanggan dipilih. Betulkan medan semakan atau pilih rekod yang betul.');
   if(data.phone&&!/^60\d{8,10}$/.test(normalizePhone(data.phone)))return fail('Nombor telefon Malaysia tidak sah.');
   if(['price','deposit'].some(k=>data[k]!==''&&(!Number.isFinite(+data[k])||+data[k]<0||!/^\d+(?:\.\d{1,2})?$/.test(data[k]))))return fail('Isi jumlah RM yang sah, maksimum 2 tempat perpuluhan.');
   if(data.price&&!data.service)return fail('Isi servis untuk harga yang diberikan; harga tidak akan dipadankan secara tekaan.');

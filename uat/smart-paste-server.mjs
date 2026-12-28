@@ -62,7 +62,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': mime.html });
       return res.end(html);
     }
-    const path = url.pathname === '/firebase-fixture.js' ? 'firebase-fixture.js' : /^\/(smart-paste-booking\.(js|css)|smart-paste-parser\.mjs|booking-status-menu\.js)$/.test(url.pathname) ? '..' + url.pathname :
+    const path = url.pathname === '/firebase-fixture.js' ? 'firebase-fixture.js' : /^\/(smart-paste-booking\.(js|css)|smart-paste-parser\.mjs|booking-normalization\.js|booking-status-menu\.js)$/.test(url.pathname) ? '..' + url.pathname :
       /^\/(vendor|icons)\/[\w.-]+$/.test(url.pathname) ? '..' + url.pathname : null;
     if (!path) return send(404, {});
     const body = await readFile(new URL(path, import.meta.url));

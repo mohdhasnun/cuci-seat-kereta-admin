@@ -1603,7 +1603,7 @@
             <div class="form-section-title">👤 Maklumat Customer</div>
             <div>
               <label>Customer Name *</label>
-              <input type="text" id="name" oninput="showCustomerMatches('name')" aria-controls="customer-matches" autocomplete="off" placeholder="Nama penuh" required="" onblur="this.value = toTitleCase(this.value)">
+              <input type="text" id="name" oninput="showCustomerMatches('name')" aria-controls="customer-matches" autocomplete="off" placeholder="Nama penuh" required="" onblur="this.value = CSKBookingNormalize.name(this.value);updateBookingReview()">
             </div>
             <div>
               <label>Phone Number *</label>
@@ -1617,7 +1617,7 @@
               </div>
               <div>
                 <label>Plate Number</label>
-                <input type="text" id="plate" placeholder="ABC 1234" style="text-transform:uppercase;" oninput="this.value = this.value.toUpperCase()">
+                <input type="text" id="plate" placeholder="ABC 1234" style="text-transform:uppercase;" oninput="this.value = this.value.toUpperCase()" onblur="this.value=CSKBookingNormalize.plate(this.value);updateBookingReview()">
               </div>
             </div>
             <div><label for="customer-request">Permintaan / masalah customer</label><textarea id="customer-request" rows="3" placeholder="Contoh: seat berbau atau kesan tumpahan"></textarea></div>
@@ -1984,6 +1984,7 @@
     </div>
   </div>
 
+  <script src="./booking-normalization.js"></script>
   <script>
     const STORE_KEY = 'cuciSeatAdmin.bookings.v1';
     const EXP_KEY = 'cuciSeatAdmin.expenses.v1';
@@ -3634,7 +3635,7 @@ function renderPhase1Metrics() {
       for(const c of candidates){const match=String(c.name||'').toLocaleLowerCase().includes(query);if(!match)continue;
         const key=JSON.stringify([c.customerId,normalizePhone(c.phone),c.car,c.plate]);if(seen.has(key))continue;seen.add(key);if(count++>=8)break;
         const b=homeNode('button','customer-suggestion');b.type='button';b.append(homeNode('strong','',c.name || 'Customer'),homeNode('span','',[c.phone || 'Telefon belum direkod',c.car,c.plate].filter(Boolean).join(' · ')));b.setAttribute('aria-label','Pilih '+(c.name || 'Customer')+' '+(c.phone || 'ID '+c.customerId)+' '+(c.car || '')+' '+(c.plate || ''));
-        b.onclick=()=>{['name','phone','car','plate'].forEach(id=>document.getElementById(id).value=c[id]||'');selectedCustomerIdentity={id:c.customerId,phone:normalizePhone(c.phone)};document.getElementById('source-select').value='Repeat Customer';box.replaceChildren();updateBookingReview();};box.append(b);
+        b.onclick=()=>{['name','phone','car','plate'].forEach(id=>document.getElementById(id).value=id==='name'?CSKBookingNormalize.name(c[id]):id==='plate'?CSKBookingNormalize.plate(c[id]):c[id]||'');selectedCustomerIdentity={id:c.customerId,phone:normalizePhone(c.phone)};document.getElementById('source-select').value='Repeat Customer';box.replaceChildren();updateBookingReview();};box.append(b);
       }
       if(!box.children.length&&cloudUiLoading)box.append(homeNode('p','service-description','Rekod customer sedang dimuatkan. Cuba lagi selepas sync.'));
     }
@@ -3879,6 +3880,8 @@ function renderPhase1Metrics() {
     }
 
     async function saveBookingForm(outcome) {
+      document.getElementById('name').value=CSKBookingNormalize.name(document.getElementById('name').value);
+      document.getElementById('plate').value=CSKBookingNormalize.plate(document.getElementById('plate').value);
       document.querySelector('#add-booking form').dataset.validationAttempted='true';
       for(const id of ['name','phone',...(bookingJourney==='Booking'?['car','date','time']:[])]) {
         const input=document.getElementById(id); if(!input.value.trim()||!input.checkValidity()){showBookingFieldError(input,'Lengkapkan '+(document.querySelector('#add-booking label[for="'+id+'"]')?.textContent || id).replace(' *','')+'.');return;}
@@ -3951,10 +3954,10 @@ function renderPhase1Metrics() {
       if (editingBookingId !== null) {
         const existing = state.bookings.find(b => b.id == editingBookingId);
         if (existing) {
-          existing.name = toTitleCase(document.getElementById('name').value.trim());
+          existing.name = CSKBookingNormalize.name(document.getElementById('name').value);
           existing.phone = document.getElementById('phone').value;
           existing.car = document.getElementById('car').value;
-          existing.plate = document.getElementById('plate').value.toUpperCase();
+          existing.plate = CSKBookingNormalize.plate(document.getElementById('plate').value);
           const seatType=bookingSeatValue();if(seatType || Object.hasOwn(existing,'seatType'))existing.seatType=seatType;
           existing.service = serviceStr;
           existing.serviceItems = serviceItems;
@@ -4000,10 +4003,10 @@ function renderPhase1Metrics() {
       const bookingId = Date.now();
       const booking = {
         id: bookingId,
-        name: toTitleCase(document.getElementById('name').value.trim()),
+        name: CSKBookingNormalize.name(document.getElementById('name').value),
         phone: document.getElementById('phone').value,
         car: document.getElementById('car').value,
-        plate: document.getElementById('plate').value.toUpperCase(),
+        plate: CSKBookingNormalize.plate(document.getElementById('plate').value),
         ...(bookingSeatValue()?{seatType:bookingSeatValue()}:{}),
         service: serviceStr,
         serviceItems: serviceItems,
@@ -7329,7 +7332,7 @@ function renderPhase1Metrics() {
       ],
       apply(data, customer) {
         if (!this.canUse() || this.loading()) throw new Error('Booking is not ready for Smart Paste');
-        for (const key of ['name','phone','car','plate','date']) document.getElementById(key).value=data[key];
+        for (const key of ['name','phone','car','plate','date']) document.getElementById(key).value=key==='name'?CSKBookingNormalize.name(data[key]):key==='plate'?CSKBookingNormalize.plate(data[key]):data[key];
         selectedCustomerIdentity=customer?{id:customer.id,phone:normalizePhone(data.phone)}:null;
         if(customer)document.getElementById('source-select').value='Repeat Customer';
         document.getElementById('customer-matches').replaceChildren();
