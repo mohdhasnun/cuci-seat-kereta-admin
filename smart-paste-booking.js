@@ -2,11 +2,14 @@ import {fields,parseBooking,normalizePhone,normalizePlate,matchCustomers} from '
 const root=document.getElementById('smart-paste-booking');
 const panel=root.querySelector('[data-paste-panel]'),raw=root.querySelector('textarea'),review=root.querySelector('[data-paste-review]');
 const note=root.querySelector('[data-paste-note]');
+const source=root.querySelector('[data-paste-source]'),edit=root.querySelector('[data-paste-edit]');
+const bookingForm=document.querySelector('#add-booking form'),open=root.querySelector('[data-paste-open]');
 let parsed=null, matching=[], selected=null;
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const inputFor=key=>root.querySelector('[data-field="'+key+'"]');
 const values=()=>Object.fromEntries(Object.keys(fields).map(key=>[key,inputFor(key).value.trim()]));
-function reset(){raw.value='';review.replaceChildren();review.hidden=true;panel.hidden=true;parsed=null;selected=null;note.textContent='';root.querySelector('[data-paste-open]').setAttribute('aria-expanded','false');}
+function sourceOpen(visible){source.hidden=!visible;edit.setAttribute('aria-expanded',String(visible));}
+function reset(){raw.value='';review.replaceChildren();review.hidden=true;panel.hidden=true;parsed=null;selected=null;note.textContent='';sourceOpen(true);edit.hidden=true;open.hidden=false;bookingForm.hidden=false;open.setAttribute('aria-expanded','false');}
 function matchesChanged(){
   const adapter=window.CSKBookingPasteAdapter, data=values();
   matching=matchCustomers(data,adapter.records());
@@ -27,7 +30,8 @@ function matchesChanged(){
 }
 function showReview(){
   parsed=parseBooking(raw.value);review.replaceChildren();review.hidden=false;selected=null;
-  const title=node('h3','Semak nilai sebelum mengisi borang');review.append(title);
+  sourceOpen(false);edit.hidden=false;open.hidden=true;bookingForm.hidden=true;
+  const title=node('h3','Semak maklumat booking');review.append(title);
   const grid=node('div');grid.className='smart-paste-grid';
   for(const [key,label] of Object.entries(fields)){
     const wrap=node('div'),caption=node('label',label),input=node(key==='service'?'textarea':'input');
@@ -38,22 +42,19 @@ function showReview(){
     }
     input.value=parsed.values[key]||'';wrap.append(caption,input);
     if(parsed.issues[key]){wrap.className='smart-paste-warning';const hint=node('small',parsed.issues[key].join(' '));hint.id=input.id+'-hint';input.setAttribute('aria-describedby',hint.id);wrap.append(hint);}
-    input.addEventListener('input',()=>{root.querySelector('[data-review-confirm]').checked=false;if(['phone','plate','name'].includes(key))matchesChanged();});
+    input.addEventListener('input',()=>{if(['phone','plate','name'].includes(key))matchesChanged();});
     grid.append(wrap);
   }
   review.append(grid);
   const payment=node('p',parsed.issues.payment?.join(' ')||'Deposit diminta sahaja. Tiada rekod bayaran akan dicipta.');payment.className='smart-paste-safety';review.append(payment);
   const customers=node('fieldset');customers.dataset.customerChoice='';customers.className='smart-paste-customers';review.append(customers);
-  review.append(node('p','Medan di atas akan menggantikan medan sepadan dalam borang. Servis tanpa harga kekal belum berharga; semak pilihan servis dan kapasiti sebelum simpan.'));
-  const consent=node('label'),check=node('input');check.type='checkbox';check.dataset.reviewConfirm='';consent.className='smart-paste-confirm';
-  consent.append(check,node('span','Saya telah semak nilai, medan kosong dan sebarang amaran / konflik.'));review.append(consent);
-  const apply=node('button','Guna dalam borang');apply.type='button';apply.className='smart-paste-primary';apply.dataset.pasteApply='';apply.onclick=applyValues;review.append(apply);
+  review.append(node('p','Sahkan nilai dan amaran sebelum menggantikan medan dalam borang. Booking hanya disimpan apabila anda tekan Simpan booking.'));
+  const apply=node('button','Sahkan & isi borang');apply.type='button';apply.className='smart-paste-primary';apply.dataset.pasteApply='';apply.onclick=applyValues;review.append(apply);
   matchesChanged();note.textContent='Semak dan betulkan nilai. Booking belum disimpan.';title.tabIndex=-1;title.focus();
 }
 function applyValues(){
   const data=values(),adapter=window.CSKBookingPasteAdapter;
   const fail=message=>{note.textContent=message;note.focus();};
-  if(!root.querySelector('[data-review-confirm]').checked)return fail('Tandakan pengesahan selepas semakan.');
   if(!adapter.canUse())return fail('Smart Paste hanya untuk booking baharu, bukan rekod sedia ada.');
   if(adapter.loading())return fail('Tunggu rekod pelanggan selesai sync, kemudian cuba lagi.');
   const fresh=matchCustomers(data,adapter.records());
@@ -69,9 +70,10 @@ function applyValues(){
   reset();note.textContent='Borang telah diisi. '+result+' Semak dan tekan Simpan Booking sendiri.';
   document.getElementById('booking-customer-section').scrollIntoView({block:'start',behavior:'smooth'});
 }
-root.querySelector('[data-paste-open]').onclick=()=>{panel.hidden=!panel.hidden;root.querySelector('[data-paste-open]').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)raw.focus();};
+open.onclick=()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)raw.focus();};
+edit.onclick=()=>{sourceOpen(source.hidden);if(!source.hidden)raw.focus();};
 root.querySelector('[data-paste-parse]').onclick=()=>{if(!raw.value.trim()){note.textContent='Tampal mesej WhatsApp dahulu.';raw.focus();return;}showReview();};
 root.querySelector('[data-paste-clear]').onclick=reset;
-raw.addEventListener('input',()=>{review.hidden=true;parsed=null;note.textContent='';});
+raw.addEventListener('input',()=>{review.hidden=true;parsed=null;selected=null;note.textContent='Mesej diubah. Tekan Auto Isi untuk semak semula.';});
 document.addEventListener('booking-paste-reset',reset);
 document.addEventListener('booking-paste-mode',()=>{root.hidden=!window.CSKBookingPasteAdapter.canUse();if(root.hidden)reset();});

@@ -1567,9 +1567,12 @@
         <section id="smart-paste-booking" aria-label="Smart Paste Booking">
           <div class="smart-paste-top"><div><strong>Smart Paste Booking</strong><p>Paste WhatsApp → Auto Isi → Semak → Simpan</p></div><button type="button" class="smart-paste-primary" data-paste-open aria-expanded="false" aria-controls="smart-paste-panel">Paste WhatsApp</button></div>
           <div id="smart-paste-panel" data-paste-panel hidden>
-            <label for="smart-paste-message">Mesej booking WhatsApp</label><textarea id="smart-paste-message" rows="6" maxlength="20000" placeholder="Tampal mesej pelanggan di sini…" autocomplete="off" spellcheck="false"></textarea>
-            <p>Diproses pada peranti sahaja. Mesej asal tidak disimpan. Tampal secara manual di ruang ini.</p>
-            <button type="button" class="smart-paste-primary" data-paste-parse>Auto Isi · Semak</button> <button type="button" data-paste-clear>Batal &amp; padam teks</button>
+            <div data-paste-source>
+              <label for="smart-paste-message">Mesej booking WhatsApp</label><textarea id="smart-paste-message" rows="6" maxlength="20000" placeholder="Tampal mesej pelanggan di sini…" autocomplete="off" spellcheck="false"></textarea>
+              <p>Diproses pada peranti sahaja. Mesej asal tidak disimpan.</p>
+              <button type="button" class="smart-paste-primary" data-paste-parse>Auto Isi · Semak</button>
+            </div>
+            <div class="smart-paste-tools"><button type="button" data-paste-edit aria-controls="smart-paste-message" aria-expanded="false" hidden>Edit mesej asal</button><button type="button" data-paste-clear>Batal &amp; padam teks</button></div>
             <div data-paste-review hidden></div>
           </div>
           <p data-paste-note role="status" aria-live="polite" tabindex="-1"></p>
@@ -7666,7 +7669,7 @@ function renderPhase1Metrics() {
 #booking-detail-modal #booking-detail-pay{width:100%;min-height:46px;background:var(--booking-primary);color:#fff;font:600 14px system-ui;border:0;border-radius:8px;cursor:pointer}
 @media(min-width:1000px){#add-booking{--booking-footer-inset:16px}}
 @media(max-width:650px){
- #add-booking{width:calc(100% + 36px);max-width:none;margin:-20px -18px 0;border:0;border-radius:0;padding:0 16px}
+ #add-booking{width:calc(100% + 2 * var(--content-inline-padding,18px));max-width:none;margin:-20px calc(0px - var(--content-inline-padding,18px)) 0;border:0;border-radius:0;padding:0 16px}
  #add-booking .booking-page-head .section-title{font-size:20px}
  #add-booking .booking-form-actions{margin:0;padding:10px;gap:8px}
  #add-booking .booking-form-actions #booking-cancel-btn{order:3;width:100%;min-height:44px}
@@ -7964,7 +7967,7 @@ function renderPhase1Metrics() {
     }
     @media(max-width:999px) {
       .header { min-height:56px; padding:6px 12px; }
-      .content { padding:16px 16px calc(86px + env(safe-area-inset-bottom)); }
+      .content { --content-inline-padding:16px; padding:16px var(--content-inline-padding) calc(86px + env(safe-area-inset-bottom)); }
       .bottom-nav { padding:5px 4px max(5px,env(safe-area-inset-bottom)); border-color:#e1e5eb; box-shadow:0 -2px 10px #1724380a; }
       .nav-item { min-height:54px; }
       .nav-label { font-size:10px; }

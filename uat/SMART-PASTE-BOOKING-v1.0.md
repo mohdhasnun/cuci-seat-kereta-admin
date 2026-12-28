@@ -41,6 +41,25 @@ Existing save confirmation and success dialog remained operational.
 
 Owner review pending. Production unchanged. RM0 additional infrastructure.
 
+## Final focused mobile UX refinement
+
+- Root cause of document overflow: the mobile booking page expanded its parent
+  content width by 36px with -18px side margins, while the current content gutter
+  was 16px. Both now use the same inherited gutter variable; no overflow clipping.
+- Successful extraction collapses the source text. “Edit mesej asal” reopens the
+  unchanged source; editing invalidates the old review until re-extraction.
+- Only one editable workflow is rendered: review while confirming the paste,
+  then the existing booking form. Cancel restores manual entry without losing
+  pre-existing form values. “Sahkan & isi borang” explicitly confirms the review,
+  removing the redundant general checkbox. Customer-match confirmation remains.
+- Browser checks at 320 × 568 and 390 × 844: document scroll width equals client
+  width during review and after population; confirmation target remains 44px.
+  Missing price remains highlighted, source editing/re-extraction works, unresolved
+  customer selection is blocked, confirmed form population preserves RM50 requested
+  deposit and blank actual payment. No booking saved during this refinement check.
+- All existing 16 focused tests pass unchanged. No parser, backend, payment,
+  authentication or production changes. Final owner approval still required.
+
 ## Synthetic review message
 
 ```text
