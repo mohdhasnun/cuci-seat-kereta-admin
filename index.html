@@ -5830,18 +5830,33 @@ function renderPhase1Metrics() {
       const trigger=create('button','Ubah status kerja');trigger.type='button';trigger.className='booking-detail-action booking-work-trigger';trigger.setAttribute('aria-expanded','false');
       const form=create('form');form.className='booking-work-editor';form.id='booking-work-editor';form.hidden=true;trigger.setAttribute('aria-controls',form.id);
       const note=create('p','Status kerja sahaja. Bayaran direkod secara berasingan.');note.className='booking-work-note';
-      const label=create('label','Status baharu'),select=create('select');select.id='booking-work-target';label.htmlFor=select.id;
+      const currentRow=create('div');currentRow.className='booking-work-current';const badge=create('span',workStatusLabel(choices.current));badge.className='booking-work-badge';currentRow.append(create('span','Status semasa'),badge);
+      const select=create('fieldset');select.id='booking-work-target';select.value=choices.current;const legend=create('legend','Status kerja');
       const correctionLabel=create('label'),correction=create('input');correction.type='checkbox';correctionLabel.className='booking-work-correction';correctionLabel.append(correction,create('span','Pembetulan status tersalah pilih'));
       correctionLabel.hidden=!choices.corrections.length;
       const reasonLabel=create('label','Sebab pembetulan'),reason=create('textarea');reason.id='booking-work-reason';reasonLabel.htmlFor=reason.id;reason.rows=2;reason.minLength=5;reason.maxLength=300;
       const reasonBox=create('div');reasonBox.append(reasonLabel,reason,create('p','Cap masa asal kekal dalam sejarah. Cap masa yang tidak sah untuk status baharu dikeluarkan daripada kemajuan semasa.'));reasonBox.hidden=true;
       const warning=create('p','');warning.className='booking-work-warning';warning.hidden=true;
-      const actions=create('div');actions.className='booking-work-actions';const save=create('button','Simpan status kerja'),cancel=create('button','Batal'),reload=create('button','Muat semula');save.type='submit';save.className='primary';cancel.type=reload.type='button';actions.append(save,cancel,reload);
+      const actions=create('div');actions.className='booking-work-actions';const save=create('button','Simpan perubahan status'),cancel=create('button','Batal'),reload=create('button','Muat semula');save.type='submit';save.className='primary';cancel.type=reload.type='button';actions.append(save,cancel,reload);
       const refreshWarning=()=>{const correcting=choices.corrections.includes(select.value);reasonBox.hidden=!correcting;reason.required=correcting;const latest=state.bookings.find(b=>String(b.id)===String(booking.id));const balance=latest?outstandingFor(latest):0;warning.hidden=select.value!=='Completed'||balance<=0.009;warning.textContent='Baki RM'+balance.toFixed(2)+' belum dijelaskan. Completed merekod kereta telah diambil; baki dan rekod bayaran kekal.';};
-      const fill=()=>{select.replaceChildren();for(const [status,isCorrection] of [[choices.current,false],...choices.forward.map(s=>[s,false]),...(correction.checked?choices.corrections.map(s=>[s,true]):[])]){const option=create('option',workStatusLabel(status)+(isCorrection?' · Pembetulan':''));option.value=status;select.append(option);}refreshWarning();};
-      correction.onchange=fill;select.onchange=refreshWarning;fill();
-      form.append(note,label,select,correctionLabel,reasonBox,warning,actions);host.append(trigger,form,feedback);
-      trigger.onclick=()=>{form.hidden=!form.hidden;trigger.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)select.focus();};
+      const descriptions={'Booking':'Booking disahkan','In Progress':'Dalam proses cucian','Ready for Pickup':'Siap, menunggu pickup','Completed':'Kereta diambil, kerja selesai','Postponed':'Kerja ditangguhkan','Enquiry':'Pertanyaan pelanggan','Pending':'Menunggu pengesahan deposit'};
+      const fill=()=>{
+        if(choices.corrections.includes(select.value)&&!correction.checked)select.value=choices.current;
+        select.replaceChildren(legend);
+        const statuses=[...new Set([...(choices.current==='Cancelled'?['Cancelled']:[]),...(['Enquiry','Pending'].includes(choices.current)?[choices.current]:[]),'Booking','In Progress','Ready for Pickup','Completed','Postponed',...choices.forward.filter(s=>s!=='Cancelled'),...(correction.checked?choices.corrections.filter(s=>s!=='Cancelled'):[])])];
+        for(const status of statuses){
+          const correcting=choices.corrections.includes(status),allowed=status===choices.current||choices.forward.includes(status)||(correcting&&correction.checked);
+          const row=create('label');row.className='booking-work-choice';row.dataset.selected=String(select.value===status);row.dataset.unavailable=String(!allowed);
+          const radio=create('input');radio.type='radio';radio.name='booking-work-status';radio.value=status;radio.checked=select.value===status;radio.disabled=!allowed;
+          const copy=create('span'),title=create('strong',workStatusLabel(status)),description=create('small',descriptions[status]||'Booking dibatalkan');copy.append(title,description);
+          if(!allowed)copy.append(create('small',correcting?'Aktifkan pembetulan untuk memilih.':'Tidak tersedia daripada status semasa.'));
+          radio.onchange=()=>{select.value=status;for(const item of select.querySelectorAll('.booking-work-choice'))item.dataset.selected=String(item.querySelector('input').checked);refreshWarning();};
+          row.append(radio,copy);select.append(row);
+        }refreshWarning();
+      };
+      correction.onchange=fill;fill();
+      form.append(currentRow,select,correctionLabel,reasonBox,warning,note,actions);host.append(trigger,form,feedback);
+      trigger.onclick=()=>{form.hidden=!form.hidden;trigger.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)select.querySelector('input:checked')?.focus();};
       cancel.onclick=()=>{form.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();};
       reload.onclick=()=>openBookingDetails(booking.id);
       form.onsubmit=async event=>{
@@ -5860,7 +5875,7 @@ function renderPhase1Metrics() {
           if(!result?.ok)return error(result?.message||'Status tidak dapat disimpan.');
           if(!document.getElementById('booking-detail-modal').hidden){openBookingDetails(booking.id);const refreshed=document.querySelector('[data-work-progress] .booking-work-feedback');if(refreshed){refreshed.textContent=result.message;refreshed.dataset.tone=result.synced?'success':'pending';refreshed.focus();}}
         } catch {error('Status belum dapat disahkan. Semak Cloud Sync sebelum mencuba lagi.');}
-        finally {save.disabled=cancel.disabled=reload.disabled=select.disabled=correction.disabled=reason.disabled=false;save.textContent='Simpan status kerja';}
+        finally {save.disabled=cancel.disabled=reload.disabled=select.disabled=correction.disabled=reason.disabled=false;save.textContent='Simpan perubahan status';}
       };
       if(booking.workStatusHistory?.length){const history=create('details'),summary=create('summary','Sejarah status & pembetulan');history.className='booking-work-history';history.append(summary);for(const entry of [...booking.workStatusHistory].reverse()){const row=create('p',CSKDates.dateTime(entry.at)+' · '+workStatusLabel(entry.from)+' → '+workStatusLabel(entry.to)+(entry.correction?' · Pembetulan: '+entry.reason:''));if(entry.correction){const old=Object.entries(entry.before||{}).map(([key,value])=>({arrivedAt:'Diterima',pickupReadyAt:'Siap',completedAt:'Diambil'})[key]+' '+CSKDates.date(value)).join(' · ');if(old)row.append(create('small','Cap masa asal: '+old));}history.append(row);}host.append(history);}
     }
@@ -7699,11 +7714,25 @@ function renderPhase1Metrics() {
 #booking-detail-modal .booking-detail-progress::-moz-progress-bar{background:var(--booking-success)}
 #booking-detail-modal .booking-detail-payment .booking-detail-caption:last-child{margin-bottom:0}
 #booking-detail-modal .booking-detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+
+#booking-detail-modal .booking-work-current{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#657086;font-size:13px;margin-bottom:16px}
+#booking-detail-modal .booking-work-badge{padding:4px 9px;border-radius:20px;background:#f0f2f5;color:#172438;font-weight:650;font-size:12px}
+#booking-detail-modal #booking-work-target{border:0;margin:0;padding:0;min-width:0}
+#booking-detail-modal #booking-work-target legend{font-size:13px;color:#657086;margin-bottom:8px}
+#booking-detail-modal .booking-work-editor .booking-work-choice{display:flex;align-items:center;gap:12px;min-height:60px;box-sizing:border-box;padding:9px 10px;margin:3px 0;border:1px solid transparent;border-radius:8px;cursor:pointer}
+#booking-detail-modal .booking-work-choice input{width:20px;height:20px;min-height:20px;flex:0 0 20px;margin:0;accent-color:#172438}
+#booking-detail-modal .booking-work-choice span{min-width:0}
+#booking-detail-modal .booking-work-choice strong{display:block;font-size:14px;color:#172438}
+#booking-detail-modal .booking-work-choice small{display:block;font-size:12px;line-height:1.45;color:#657086;font-weight:400;margin-top:3px}
+#booking-detail-modal .booking-work-choice[data-selected=true]{background:#fff7e4;border-color:#d7b668}
+#booking-detail-modal .booking-work-choice[data-unavailable=true]{opacity:.65;cursor:not-allowed}
+#booking-detail-modal .booking-work-actions{position:sticky;bottom:0;background:#fff;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:2}
+
 #booking-detail-modal .booking-work-trigger{width:100%;margin:8px 0 12px;border-color:#9c804a;background:#fff8e8;color:#172438;font-weight:650}
 #booking-detail-modal .booking-work-editor[hidden],#booking-detail-modal .booking-work-editor [hidden]{display:none!important}
-#booking-detail-modal .booking-work-editor{border:1px solid #d9c48d;border-radius:9px;padding:12px;background:#fffdf7;margin:0 0 12px;min-width:0}
+#booking-detail-modal .booking-work-editor{border:0;border-top:1px solid #e1e5eb;padding:12px 0 0;background:#fff;margin:0 0 12px;min-width:0}
 #booking-detail-modal .booking-work-editor label{display:block;font-size:13px;font-weight:600;margin-top:10px}
-#booking-detail-modal .booking-work-editor select,#booking-detail-modal .booking-work-editor textarea{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:10px;margin:6px 0 0;border:1px solid #bbc4d1;border-radius:7px;background:#fff;color:#172438;font:inherit;font-size:16px}
+#booking-detail-modal .booking-work-editor textarea{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:10px;margin:6px 0 0;border:1px solid #bbc4d1;border-radius:7px;background:#fff;color:#172438;font:inherit;font-size:16px}
 #booking-detail-modal .booking-work-editor .booking-work-correction{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}
 #booking-detail-modal .booking-work-correction input{width:20px;height:20px;flex:0 0 20px;accent-color:#172438}
 #booking-detail-modal .booking-work-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

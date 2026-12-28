@@ -58,3 +58,20 @@ meet 44px touch targets. Real Firebase writes and physical-device synchronizatio
 were not exercised. Existing authentication and Firestore Security Rules are unchanged.
 
 Production unchanged. Owner approval required before deployment. Additional cost RM0.
+
+## Radio status editor refinement (isolated UAT)
+
+- Replaces the native dropdown with five visible, labelled work-status radio rows,
+  a compact current-status badge and Navy/Gold full-width save action.
+- Invalid transitions remain disabled; reverse stages explain correction mode.
+  Additional legacy stages appear only when current/relevant or correction is enabled.
+- Cancellation stays in the existing separate Booking Details action menu.
+- Correction reasons remain conditional; completion balance warnings remain conditional.
+  Existing confirmation, history, authentication, synchronization and payment guards
+  are unchanged. No schema, backend, rules or business-record changes.
+- Focused regression: 41 passed. Browser checks at 390×844 and 1366×1000:
+  no horizontal overflow, five default work-status rows, zero native status dropdowns,
+  minimum 61px row touch targets and 44px save button. Verified correction enable/reset,
+  conditional reason and balance warning, and cancellable save confirmation.
+- Synthetic loopback preview only; production unchanged. Physical-device checks are
+  not claimed. Owner approval is required before deployment. Additional cost RM0.
