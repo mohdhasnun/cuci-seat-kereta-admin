@@ -101,3 +101,22 @@ Two synthetic customers deliberately share that plate to exercise conflict handl
   source text, highlighted missing price and 44px confirmation action.
 
 Production unchanged. No new infrastructure, dependencies or monthly cost.
+
+## Consolidated pre-release verification
+
+One focused regression run: `node --test tests/smart-paste.test.mjs tests/booking-workflow.test.mjs`.
+**22 passed, 0 failed.** No additional UI changes or UAT cycle.
+
+- All nine canonical CSK Sales Assistant labels verified with both inline and
+  next-line values; an empty template keeps values blank and highlights omissions.
+- Canonical and legacy sentence-based messages both populate the real booking
+  adapter with normalized name/plate, appointment date/time and explicit prices.
+- Shared manual-entry normalization, suffix/special plate preservation, Malaysia
+  timezone/weekday warnings, existing customer identity matching, booking validation,
+  duplicate-submit prevention and payment regression checks remain passing.
+- Required deposit stays separate from received-payment text. Population preserves
+  existing booking/payment records and customer ID, leaves actual payment blank,
+  and never calls booking save or financial writes.
+
+Ready for owner-authorized production deployment with accepted UAT limitations.
+Approval is still required; nothing has been pushed or deployed in this checkpoint.

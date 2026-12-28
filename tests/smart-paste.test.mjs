@@ -12,6 +12,18 @@ No. plat: vxx 1234
 Servis: Cucian bumbung &amp; stain treatment
 
 Deposit RM50 diperlukan untuk pengesahan booking.`;
+const canonicalRows=[['Nama','  ahmad  bin ali  '],['No. telefon','0123456789'],['Model kereta','Bezza'],['No. plat','vxx-1234'],['Servis','Cucian bumbung & stain treatment'],['Tarikh','17/01/2027 (Ahad)'],['Masa','9.30 pagi'],['Harga','RM150'],['Deposit','RM50']];
+const canonical=canonicalRows.map(([label,value])=>label+': '+value).join('\n');
+test('CSK Sales Assistant canonical template supports inline/next-line values and flags unfilled fields',()=>{
+  const expected={name:'AHMAD BIN ALI',phone:'60123456789',car:'Bezza',plate:'VXX 1234',service:'Cucian bumbung & stain treatment',date:'2027-01-17',time:'09:30',price:'150',deposit:'50'};
+  for(const text of [canonical,canonicalRows.map(([label,value])=>label+':\n'+value).join('\n')]){
+    const p=parseBooking(text);assert.deepEqual(p.values,expected);assert.deepEqual(p.issues,{});
+  }
+  const empty=parseBooking(canonicalRows.map(([label])=>label+':').join('\n'));
+  for(const key of Object.keys(expected)){assert.equal(empty.values[key],'');assert.ok(empty.issues[key]);}
+  const received=parseBooking(canonical+'\nBayaran diterima: RM50');
+  assert.equal(received.values.deposit,'50');assert.equal(received.values.price,'150');assert.ok(received.issues.payment);
+});
 test('owner example: embedded appointment, entities, normalized identity and deposit only',()=>{
   assert.deepEqual(parseBooking(example).values,{name:'AHMAD',phone:'60123456789',car:'Bezza',plate:'VXX 1234',service:'Cucian bumbung & stain treatment',date:'2027-01-17',time:'09:30',deposit:'50',price:''});
 });
@@ -70,9 +82,12 @@ test('real form adapter preserves ledgers and explicit customer ID, leaves unkno
   const context={window:{},CSKBookingNormalize:globalThis.CSKBookingNormalize,document:{getElementById:el,createElement:()=>({dataset:{}})},state,editingBookingId:null,bookingConversionId:null,walkInConversionId:null,bookingSaveInFlight:false,cloudUiLoading:false,cloudUiVerified:true,homeBookingDataState:'ready',selectedCustomerIdentity:null,normalizePhone,customerIdFor:()=>'',buildServiceChecklist:items=>services=items,selectBookingJourney:()=>{},syncDateDisplay(){},updateCapacityPreview(){},recalcTotal(){},updateBookingReview(){}};
   vm.runInNewContext(html.slice(start,end),context);
   const before=JSON.stringify(state);
-  context.window.CSKBookingPasteAdapter.apply(parseBooking(example).values,{id:'existing-owner'});
-  assert.equal(el('deposit').value,'50');assert.equal(el('deposit-paid').value,'');assert.equal(el('time').value,'9:30 AM');
-  assert.equal(services[0].price,null);assert.equal(context.selectedCustomerIdentity.id,'existing-owner');assert.equal(JSON.stringify(state),before);
+  for(const input of [example,canonical]){
+    context.window.CSKBookingPasteAdapter.apply(parseBooking(input).values,{id:'existing-owner'});
+    assert.equal(el('deposit').value,'50');assert.equal(el('deposit-paid').value,'');assert.equal(el('time').value,'9:30 AM');assert.equal(el('date').value,'2027-01-17');
+    assert.equal(el('name').value,input===example?'AHMAD':'AHMAD BIN ALI');assert.equal(el('plate').value,'VXX 1234');
+    assert.equal(services[0].price,input===example?null:150);assert.equal(context.selectedCustomerIdentity.id,'existing-owner');assert.equal(JSON.stringify(state),before);
+  }
   context.editingBookingId='old';assert.throws(()=>context.window.CSKBookingPasteAdapter.apply(parseBooking(example).values));
 });
 test('shared name normalization removes duplicate spaces without changing name characters',()=>{
