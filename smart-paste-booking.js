@@ -41,6 +41,7 @@ function showReview(){
       input.type=key==='date'?'date':key==='time'?'time':['price','deposit'].includes(key)?'number':key==='phone'?'tel':'text';
       if(['price','deposit'].includes(key)){input.min='0';input.step='0.01';input.inputMode='decimal';}input.maxLength=300;
     }
+    if(key==='date')input.lang='en-MY';
     input.value=parsed.values[key]||'';wrap.append(caption,input);
     if(parsed.issues[key]){wrap.className='smart-paste-warning';const hint=node('small',parsed.issues[key].join(' '));hint.id=input.id+'-hint';input.setAttribute('aria-describedby',hint.id);wrap.append(hint);}
     input.addEventListener('input',()=>{if(['phone','plate','name'].includes(key))matchesChanged();});

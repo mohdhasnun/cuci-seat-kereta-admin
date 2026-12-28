@@ -349,7 +349,7 @@
 .mh-v2-google > div { padding:8px 3px; border-left:1px solid #e4e9f1; }
 .mh-v2-google > div:first-child { border-left:0; }
 .mh-v2-chart { display:grid; gap:5px; }
-.mh-v2-chart > div { display:grid; align-items:center; grid-template-columns:43px minmax(0,1fr) 45px; gap:8px; font-size:.8rem; }
+.mh-v2-chart > div { display:grid; align-items:center; grid-template-columns:max-content minmax(0,1fr) 45px; gap:8px; font-size:.8rem; }
 .mh-v2-chart strong { text-align:right; }
 .mh-v2-chart meter { width:100%; height:12px; accent-color:#3166b5; }
 [data-marketing-v2] :focus-visible { outline:2px solid #97600c; outline-offset:2px; }
@@ -512,7 +512,7 @@
 #marketing .mh-analytics-empty,#marketing .mh-analytics-fresh,#marketing .mh-analytics-compare{display:block;margin:5px 0;color:#50617a;font-size:.77rem}
 #marketing .mh-analytics-empty{padding:6px 9px;background:#f4f7fb;border-radius:7px}
 #marketing .mh-analytics-chart{display:grid;gap:4px;margin-block:8px}
-#marketing .mh-analytics-chart>div{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(38px,auto);align-items:center;gap:6px;font-size:.76rem}
+#marketing .mh-analytics-chart>div{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(38px,auto);align-items:center;gap:6px;font-size:.76rem}
 #marketing .mh-analytics-chart meter{width:100%;height:12px;accent-color:#345987}
 #marketing .mh-analytics-chart strong{text-align:right;font-variant-numeric:tabular-nums}
 #marketing .mh-analytics-gap{color:#50617a}

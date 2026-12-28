@@ -1630,8 +1630,8 @@
               <div>
                 <label>Date *</label>
                 <div style="position:relative;">
-                  <input type="date" id="date" onchange="syncDateDisplay()" onclick="try{this.showPicker()}catch(e){}" style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; z-index:2; margin:0; cursor:pointer;">
-                  <div id="date-display" style="padding:13px 14px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:16px; color:#cbd5e1; background:#fff; min-height:24px; display:flex; align-items:center;">dd-mm-yy</div>
+                  <input type="date" lang="en-MY" id="date" onchange="syncDateDisplay()" onclick="try{this.showPicker()}catch(e){}" style="position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; z-index:2; margin:0; cursor:pointer;">
+                  <div id="date-display" style="padding:13px 14px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:16px; color:#cbd5e1; background:#fff; min-height:24px; display:flex; align-items:center;">DD/MM/YYYY</div>
                 </div>
               </div>
               <div>
@@ -1674,7 +1674,7 @@
                 </select>
               </div>
               <div id="major-end-date-wrap" style="display:none;">
-                <label>End Date</label><input type="date" id="major-end-date">
+                <label>End Date</label><input type="date" lang="en-MY" id="major-end-date">
               </div>
             </div>
           </div>
@@ -1702,7 +1702,7 @@
                 <div><label for="deposit-paid">Bayaran diterima (RM)</label><input type="number" id="deposit-paid" min="0" step="0.01" placeholder="0" oninput="recalcBalance()"></div>
                 <div><label for="deposit-method">Kaedah bayaran</label><select id="deposit-method"><option value="">Pilih kaedah</option><option value="Cash">Tunai</option><option value="Bank Transfer">Transfer bank</option><option value="QR" selected>QR</option><option value="Card">Kad</option><option value="Other">Lain-lain</option></select></div>
               </div>
-              <label for="deposit-date">Tarikh bayaran</label><input type="date" id="deposit-date">
+              <label for="deposit-date">Tarikh bayaran</label><input type="date" lang="en-MY" id="deposit-date">
             </div>
             <div class="deposit-breakdown"><div><span>Jumlah servis</span><strong id="form-service-total">RM0.00</strong></div><div><span>Deposit diminta</span><strong id="form-deposit-requested">RM50.00</strong></div><div><span>Bayaran sebenar diterima</span><strong id="form-actual-paid">RM0.00</strong></div><div><span>Deposit masih diperlukan</span><strong id="form-deposit-remaining">RM50.00</strong></div><div><span>Baki harga servis</span><strong id="form-balance">RM0.00</strong></div><div><span>Lebihan / refund</span><strong id="form-overpayment">RM0.00</strong></div></div>
           </div>
@@ -1799,7 +1799,7 @@
         <form id="closure-form" onsubmit="saveClosure(event)">
           <h3 id="closure-title">Block Date / Tutup Kedai</h3>
           <label>Jenis penutupan<select id="closure-type"><option value="Emergency">Emergency</option><option value="Cuti kedai">Cuti kedai</option><option value="Urusan peribadi">Urusan peribadi</option><option value="Lain-lain">Lain-lain</option></select></label>
-          <div class="closure-dates"><label>Tarikh mula<input id="closure-start" type="date" required></label><label>Tarikh tamat<input id="closure-end" type="date" required></label></div>
+          <div class="closure-dates"><label>Tarikh mula<input id="closure-start" type="date" lang="en-MY" required></label><label>Tarikh tamat<input id="closure-end" type="date" lang="en-MY" required></label></div>
           <label>Sekatan booking<select id="closure-scope"><option value="full">Tutup sepenuhnya</option><option value="major">Block kerja besar sahaja</option></select></label>
           <label>Catatan (pilihan)<textarea id="closure-reason" rows="2" maxlength="500"></textarea></label>
           <div id="closure-conflicts" class="closure-warning" hidden></div>
@@ -1904,7 +1904,7 @@
             </div>
             <div>
               <label>Date *</label>
-              <input type="date" id="exp-date" required="">
+              <input type="date" lang="en-MY" id="exp-date" required="">
             </div>
             <div>
               <label>📷 Lampirkan Resit (optional)</label>
@@ -1971,7 +1971,7 @@
           <div><label>Plate</label><input id="quick-plate" placeholder="ABC 1234"></div>
           <div class="wide"><label>Service</label><input id="quick-service" list="service-options-list" placeholder="1 Seat Cleaning" required></div>
           <div><label>Amount (RM)</label><input id="quick-amount" type="number" min="0" step="0.01" required></div>
-          <div><label>Date</label><input id="quick-date" type="date" required></div>
+          <div><label>Date</label><input id="quick-date" type="date" lang="en-MY" required></div>
           <div><label>Time</label><input id="quick-time" type="time"></div>
           <div><label>Payment Method</label><select id="quick-method"><option>Cash</option><option selected>QR</option><option>Transfer</option><option>Other</option></select></div>
           <div><label>Job Status</label><select id="quick-status"><option value="Completed">Completed</option><option value="In Progress">In Progress</option><option value="Pending">Pending</option></select></div>
@@ -1984,6 +1984,7 @@
     </div>
   </div>
 
+  <script src="./date-format.js"></script>
   <script src="./booking-normalization.js"></script>
   <script>
     const STORE_KEY = 'cuciSeatAdmin.bookings.v1';
@@ -2604,46 +2605,24 @@
       return str.toLowerCase().replace(/(^|\s|['-])([a-z])/g, (m, sep, ch) => sep + ch.toUpperCase());
     }
 
-    // Format any date to dd/mm/yy for display (storage stays yyyy-mm-dd for sorting)
+    // Shared Malaysian display only; storage and sorting remain ISO.
     function formatDMY(d) {
-      if (!d) return '';
-      if (/^\d{4}-\d{2}-\d{2}/.test(d)) {
-        const [y, m, day] = d.slice(0, 10).split('-');
-        return day + '/' + m + '/' + y.slice(2);
-      }
-      const dt = new Date(d);
-      if (isNaN(dt)) return d;
-      const dd = String(dt.getDate()).padStart(2, '0');
-      const mm = String(dt.getMonth() + 1).padStart(2, '0');
-      return dd + '/' + mm + '/' + String(dt.getFullYear()).slice(2);
+      return CSKDates.date(d, '');
     }
 
     function formatBookingDate(d) {
-      return formatDMY(d).replace(/\//g, '-');
+      return CSKDates.date(d, '');
     }
 
     function formatWhatsAppDate(value, language = 'ms') {
-      if (!value) return '';
-      const dateOnly = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      const date = dateOnly
-        ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
-        : new Date(value);
-      if (Number.isNaN(date.getTime())) return String(value);
-      const parts = Object.fromEntries(new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'ms-MY', {
-        timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'
-      }).formatToParts(date).map(part => [part.type, part.value]));
-      return parts.weekday + ', ' + parts.day + '/' + parts.month + '/' + parts.year;
+      const date=CSKDates.date(value, '');
+      return date ? CSKDates.weekday(value,{language:language==='en'?'en-MY':'ms-MY'})+', '+date : '';
     }
 
     // Nama hari dalam BM
     const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
     function dayName(d) {
-      if (!d) return '';
-      let dt;
-      if (/^\d{4}-\d{2}-\d{2}/.test(d)) { const [y, m, day] = d.slice(0, 10).split('-'); dt = new Date(Number(y), Number(m) - 1, Number(day)); }
-      else dt = new Date(d);
-      if (isNaN(dt)) return '';
-      return HARI[dt.getDay()];
+      return CSKDates.weekday(d,{language:'ms-MY'});
     }
     // Highlighted date+time bar for a booking
     function dateTimeBar(b) {
@@ -2981,17 +2960,10 @@ function renderPhase1Metrics() {
 
     // Show the booking date over the native date picker (which follows phone locale)
     function syncDateDisplay() {
-      const inp = document.getElementById('date');
-      const disp = document.getElementById('date-display');
-      if (!inp || !disp) return;
-      if (inp.value && /^\d{4}-\d{2}-\d{2}/.test(inp.value)) {
-        const [y, m, d] = inp.value.split('-');
-        disp.textContent = d + '-' + m + '-' + y.slice(2);
-        disp.style.color = '#1f3d38';
-      } else {
-        disp.textContent = 'dd-mm-yy';
-        disp.style.color = '#cbd5e1';
-      }
+      const inp=document.getElementById('date'),disp=document.getElementById('date-display');
+      if(!inp||!disp)return;
+      disp.textContent=CSKDates.date(inp.value,'DD/MM/YYYY');
+      disp.style.color=inp.value?'#1f3d38':'#cbd5e1';
     }
 
     /* ====== SYNC STATUS & OFFLINE SAFETY ====== */
@@ -4313,7 +4285,7 @@ function renderPhase1Metrics() {
       return day.toISOString().slice(0, 10);
     }
     function homeDateLabel(date) {
-      return new Intl.DateTimeFormat('ms-MY', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(date + 'T04:00:00Z'));
+      return CSKDates.weekday(date,{language:'ms-MY',width:'short'})+', '+CSKDates.date(date);
     }
     let homeSelectedDay = null;
     let homeMetricNodes = null;
@@ -4845,7 +4817,7 @@ function renderPhase1Metrics() {
       const row=(box,label,value)=>{const line=add('div','booking-detail-row','',box);add('span','',label,line);add('strong','',value==null||value===''?'-':value,line);};
       const service=section('Maklumat servis');row(service,'Servis',booking.service || '-');row(service,'Jenis kerja',booking.jobType==='major'?'Major':booking.jobType==='quick'?'Quick':'Standard');
       const dates=add('div','booking-detail-dates','',service);
-      for(const [label,date,time] of [['Tarikh masuk',booking.date,booking.time],['Jangka siap',booking.endDate || booking.date,'']]){const col=add('div','','',dates);add('span','',label,col);add('strong','',date?new Date(date+'T00:00:00').toLocaleDateString('ms-MY',{day:'numeric',month:'short',year:'numeric'}):'-',col);if(time)add('small','',time,col);}
+      for(const [label,date,time] of [['Tarikh masuk',booking.date,booking.time],['Jangka siap',booking.endDate || booking.date,'']]){const col=add('div','','',dates);add('span','',label,col);add('strong','',date?CSKDates.date(date):'-',col);if(time)add('small','',time,col);}
       if(booking.notes){add('p','booking-detail-caption','Nota',service);add('p','booking-detail-note',booking.notes,service);}
       const disclosure=title=>{const details=add('details','booking-detail-disclosure','');add('summary','',title,details);return details;};
       const info=disclosure('Maklumat pelanggan');for(const [label,value] of [['Nama',booking.name],['Telefon',booking.phone],['Model kereta',booking.car],['No. plat',booking.plate],['Jenis seat',booking.seatType || 'Tidak direkod'],['Sumber pelanggan',booking.customerSource]])row(info,label,value);
@@ -5335,7 +5307,7 @@ function renderPhase1Metrics() {
         const row=homeNode('div','payment-history-row');row.dataset.paymentId=String(payment.id);
         const original=payment.voided ? Number(payment.voidedAmount||0) : Number(payment.amount||0);
         row.append(homeNode('strong','',formatBookingDate(payment.date)+' · '+(payment.method||'Belum direkod')+' · RM'+original.toFixed(2)));
-        row.append(homeNode('small','',payment.source==='migration-v2'?'Diimport daripada rekod lama':payment.createdAt?'Direkod: '+new Date(payment.createdAt).toLocaleString('ms-MY'):'Transaksi lama'));
+        row.append(homeNode('small','',payment.source==='migration-v2'?'Diimport daripada rekod lama':payment.createdAt?'Direkod: '+CSKDates.dateTime(payment.createdAt):'Transaksi lama'));
         if(payment.voided){row.classList.add('is-voided');row.append(homeNode('p','','Dibatalkan · tidak dikira dalam jumlah bayaran. '+(payment.correctionReason||'')));const restore=homeNode('button','','Pulihkan rekod bayaran');restore.type='button';restore.onclick=()=>openPaymentCorrection(payment.id,'restore');row.append(restore);}
         else {
           const actions=homeNode('div','payment-history-actions');
@@ -5500,7 +5472,7 @@ function renderPhase1Metrics() {
       // Rujukan bukti bayaran — FIUU (online) atau manual (tunai/QR kedai)
       const buktiBayaran = booking.fiuuTranId
         ? '🧾 No. Transaksi : ' + booking.fiuuTranId + '\n' +
-          '🕐 Masa Bayaran  : ' + (booking.fiuuPaidAt || '-') + '\n'
+          '🕐 Masa Bayaran  : ' + CSKDates.dateTime(booking.fiuuPaidAt,'-') + '\n'
         : (booking.manualPayment ? '🧾 Bayaran diterima (tunai/QR di kedai)\n' : '');
 
       const msg =
@@ -5562,7 +5534,7 @@ function renderPhase1Metrics() {
       const buktiBayaranBaki = bakiSettled
         ? (booking.fiuuTranId
             ? '🧾 No. Transaksi : ' + booking.fiuuTranId + '\n' +
-              '🕐 Masa Bayaran  : ' + (booking.fiuuPaidAt || '-') + '\n'
+              '🕐 Masa Bayaran  : ' + CSKDates.dateTime(booking.fiuuPaidAt,'-') + '\n'
             : (booking.manualPayment ? '🧾 Bayaran diterima (tunai/QR di kedai)\n' : ''))
         : '';
 
@@ -6088,7 +6060,7 @@ function renderPhase1Metrics() {
       if (_pdfLibsPromise) return _pdfLibsPromise;
       _pdfLibsPromise = new Promise((resolve, reject) => {
         const lib=document.createElement('script');lib.src='./vendor/pdf-lib.min.js';
-        lib.onload=()=>{const doc=document.createElement('script');doc.src='./vendor/csk-document-pdf.js';doc.onload=resolve;doc.onerror=reject;document.head.appendChild(doc);};
+        lib.onload=()=>{const doc=document.createElement('script');doc.src='./vendor/csk-document-pdf.js?v=my-dates-v1';doc.onload=resolve;doc.onerror=reject;document.head.appendChild(doc);};
         lib.onerror=reject;document.head.appendChild(lib);
       }).catch(error=>{_pdfLibsPromise=null;throw error;});
       return _pdfLibsPromise;
@@ -6145,7 +6117,7 @@ function renderPhase1Metrics() {
 
     function updateClock() {
       const now = new Date();
-      document.getElementById('live-clock').textContent = new Intl.DateTimeFormat('ms-MY', { timeZone:'Asia/Kuala_Lumpur', weekday:'long', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit' }).format(now);
+      document.getElementById('live-clock').textContent = CSKDates.weekday(now,{language:'ms-MY'})+', '+CSKDates.dateTime(now);
     }
 
     function isBookedStatus(b) { return ['Booking', 'Booked', 'Confirmed'].includes(b.status); }
@@ -6694,7 +6666,7 @@ function renderPhase1Metrics() {
           const button=homeNode('button','cal-five-day '+calendarDayTone(data),''); button.type='button';
           button.classList.toggle('is-selected',date===selectedCalendarDate);
           const dayDate=new Date(date+'T00:00:00');
-          button.append(homeNode('strong','',dayDate.toLocaleDateString('ms-MY',{weekday:'short'})),homeNode('span','',String(dayDate.getDate()).padStart(2,'0')+'/'+String(dayDate.getMonth()+1).padStart(2,'0')));
+          button.append(homeNode('strong','',dayDate.toLocaleDateString('ms-MY',{weekday:'short'})),homeNode('span','',CSKDates.date(date)));
           button.classList.toggle('today',date===ymd(new Date()));
           calendarCellContent(button,date,data);
           button.onclick=()=>showCalDay(date); five.append(button);
@@ -6965,7 +6937,7 @@ function renderPhase1Metrics() {
       const recent=homeNode('div','fin-card');recent.id='finance-recent';recent.append(homeNode('h3','finance-section-title','Transaksi terkini'));overviewMain.append(recent);
       const more=financeButton('View All',()=>setFinanceTab('transactions'));more.id='finance-recent-view-all';recent.append(more);
       const filter=homeNode('div','finance-filter-bar');
-      filter.innerHTML='<input id="finance-search" type="search" placeholder="Cari customer, kereta atau plat" aria-label="Cari transaksi"><details class="finance-advanced-filters"><summary>Advanced Filters</summary><div class="finance-advanced-fields"><input id="finance-date-filter" type="date" aria-label="Tarikh transaksi"><select id="finance-direction" aria-label="Aliran duit"><option value="all">Semua aliran</option><option value="payment">Money In</option><option value="expense">Money Out</option></select><select id="finance-category-filter" aria-label="Kategori"><option value="all">Semua kategori</option></select><select id="finance-method-filter" aria-label="Kaedah bayaran"><option value="all">Semua kaedah</option></select></div></details>';
+      filter.innerHTML='<input id="finance-search" type="search" placeholder="Cari customer, kereta atau plat" aria-label="Cari transaksi"><details class="finance-advanced-filters"><summary>Advanced Filters</summary><div class="finance-advanced-fields"><input id="finance-date-filter" type="date" lang="en-MY" aria-label="Tarikh transaksi"><select id="finance-direction" aria-label="Aliran duit"><option value="all">Semua aliran</option><option value="payment">Money In</option><option value="expense">Money Out</option></select><select id="finance-category-filter" aria-label="Kategori"><option value="all">Semua kategori</option></select><select id="finance-method-filter" aria-label="Kaedah bayaran"><option value="all">Semua kaedah</option></select></div></details>';
       filter.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{financeLedgerLimit=10;applyFinanceLedgerFilters();}));
       panels.transactions.append(filter);move('#finance-ledger-card',panels.transactions);
       const load=financeButton('Load More',()=>{financeLedgerLimit+=10;applyFinanceLedgerFilters();});load.id='finance-load-more';panels.transactions.append(load);

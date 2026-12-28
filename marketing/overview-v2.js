@@ -1,3 +1,4 @@
+import '../date-format.js';
 const googleLabels = {
   WEBSITE_CLICKS: ['globe','Klik web'],
   BUSINESS_DIRECTION_REQUESTS: ['route','Arah'],
@@ -64,11 +65,11 @@ export function renderOverview({icon,logo,names,status,item,drafts,draftsLoaded,
     ['eye','Paparan',impressions],
     ...Object.entries(googleLabels).map(([key,[glyph,label]])=>[glyph,label,dailyTotals(metrics,[key])])
   ];
-  const shortDate=day=>day.slice(8)+'/'+day.slice(5,7);
+  const shortDate=day=>globalThis.CSKDates.date(day);
   const googlePeriod=impressions.length?shortDate(impressions[0][0])+' hingga '+shortDate(impressions.at(-1)[0])+' · MYT':stateLabel('google','insights');
   const max=Math.max(1,...impressions.map(([,count])=>count));
   const chart=impressions.length?'<div class="mh-v2-chart">'+impressions.map(([day,count])=>
-    '<div><span>'+shortDate(day)+'</span><meter min="0" max="'+max+'" value="'+count+'" aria-label="Paparan pada '+day+'"></meter><strong>'+number(count)+'</strong></div>').join('')+'</div>':empty(stateLabel('google','insights'));
+    '<div><span>'+shortDate(day)+'</span><meter min="0" max="'+max+'" value="'+count+'" aria-label="Paparan pada '+shortDate(day)+'"></meter><strong>'+number(count)+'</strong></div>').join('')+'</div>':empty(stateLabel('google','insights'));
   const noPosts=Object.keys(names).filter(p=>p!=='google').map(p=>item(p,'posts').state);
   const contentEmpty=noPosts.includes('loading')?'Memuat siaran…':noPosts.includes('ready')?'Tiada siaran terkini':noPosts.includes('error')?'Siaran tidak tersedia':'Siaran belum dimuat';
 

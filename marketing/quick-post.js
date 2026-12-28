@@ -20,7 +20,7 @@ export function renderQuickPost({caption,overrides,plannedTime,escape,logo,names
   +'<details id="mh-quick-options"'+(optionsOpen?' open':'')+'><summary>Pilihan lanjut</summary><div class="mh-quick-fields">'
   +'<div id="mh-quick-media-options"></div>'
   +'<p class="mh-hint">Tarikh perancangan hanya untuk Planner.</p>'
-  +'<div class="mh-plan-fields"><label for="mh-plan-date">Tarikh (MYT)<input id="mh-plan-date" type="date" min="2000-01-01" max="2100-12-31" value="'+escape(date)+'"></label>'
+  +'<div class="mh-plan-fields"><label for="mh-plan-date">Tarikh (MYT)<input id="mh-plan-date" type="date" lang="en-MY" min="2000-01-01" max="2100-12-31" value="'+escape(date)+'"></label>'
   +'<label for="mh-plan-time">Masa (MYT)<input id="mh-plan-time" type="time" value="'+escape(time)+'"></label></div>'
   +'<button type="button" class="mh-btn" data-view="media">Pustaka media</button>'
   +'<details><summary>Rekod penerbitan</summary><div id="mh-hybrid-status"></div></details>'

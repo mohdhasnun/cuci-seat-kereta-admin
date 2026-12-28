@@ -1,3 +1,4 @@
+import '../date-format.js';
 import {dailyTotals} from './overview-v2.js';
 
 const social=['facebook','instagram','threads'];
@@ -13,7 +14,7 @@ const localActions=[
 ];
 const dayMs=86400000;
 const dateKey=stamp=>new Date(stamp+8*3600000).toISOString().slice(0,10);
-const shortDay=key=>key.slice(8)+'/'+key.slice(5,7);
+const shortDay=key=>globalThis.CSKDates.date(key);
 const validCount=value=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 
 export function metaDailyPoints(series, fetchedAt){
@@ -86,7 +87,7 @@ export function renderAnalytics({filter,names,logo,icon,item,number,escape,date,
   :dataState('google','insights')):'';
  const termRows=items=>items.map(k=>'<li><span>'+escape(k.searchKeyword)+'</span><strong>'+escape(k.insightsValue?.value??(k.insightsValue?.threshold!=null?'Kurang daripada '+k.insightsValue.threshold:'Tidak tersedia'))+'</strong></li>').join('');
  const terms=google?panel('Kata kunci carian tempatan',keywords?
-  '<p class="mh-hint">'+escape(keywords.month||'')+(keywords.hasMore?' · 25 hasil pertama':'')+'</p>'
+  '<p class="mh-hint">'+escape(globalThis.CSKDates.month(keywords.month))+(keywords.hasMore?' · 25 hasil pertama':'')+'</p>'
   +(keywords.items?.length?'<ul class="mh-analytics-terms">'+termRows(keywords.items.slice(0,5))+'</ul>'
   +(keywords.items.length>5?'<details><summary>Baki '+(keywords.items.length-5)+' kata kunci</summary><ul class="mh-analytics-terms">'+termRows(keywords.items.slice(5))+'</ul></details>':''):notice('Tiada kata kunci dilaporkan.'))
   +freshness(keywords.fetchedAt):dataState('google','keywords')):'';

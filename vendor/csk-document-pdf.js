@@ -53,8 +53,8 @@ async function createCustomerDocumentPdf(data) {
     page.drawText(safe(original),{x,y,size,font,color});
   };
   const money = value => 'RM' + (Number(value)||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const date = value => value ? String(value).slice(0,10).split('-').reverse().join('-') : '-';
-  const validity = value => { const d=new Date(String(value||'').slice(0,10)+'T00:00:00');if(Number.isNaN(d.getTime()))return '-';d.setDate(d.getDate()+7);return [String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()].join('-'); };
+  const date = value => CSKDates.date(value,'-');
+  const validity = value => CSKDates.date(CSKDates.addDays(value,7),'-');
   const right = (value,y,x=550,size=10,font=bold,color=navy) => draw(value,x-font.widthOfTextAtSize(safe(value),size),y,size,font,color);
   const line = (y,x=44,w=507) => page.drawLine({start:{x,y},end:{x:x+w,y},thickness:0.8,color:border});
   const wrap = (value,maxWidth,size=10,font=regular) => {
