@@ -724,6 +724,7 @@
 #booking-saved-message { margin:8px 0 15px }
 #booking-saved-dialog button { min-height:44px }
 </style>
+<meta name="csk-release" content="reliability-stage1-v1.0.0">
 </head>
 <body>
   <!-- PIN Modal -->
@@ -2985,14 +2986,14 @@ function renderPhase1Metrics() {
       const syncing = cloudUiLoading || cloudUiSyncing || pendingCloudWrites.size > 0;
       const sharedError=sharedCloudErrors.values().next().value || '';
       const status = offline ? 'offline' : syncing ? 'syncing' : conflicts ? 'error' : (cloudUiError || sharedError) ? 'error' : pending ? 'pending' : cloudUiVerified ? 'synced' : 'unknown';
-      const labels = { error:'Sync Error', offline:'Offline', syncing:'Syncing', pending:pending + ' Pending', synced:'Synced', unknown:'Cloud ?' };
+      const labels = { error:conflicts?'Conflict':'Sync Error', offline:'Offline', syncing:pendingCloudWrites.size?'Saving':'Syncing', pending:pending + ' Pending', synced:'Synced', unknown:'Cloud ?' };
       badge.dataset.state = status;
       document.getElementById('sync-badge-label').textContent = labels[status];
       badge.setAttribute('aria-label', 'Cloud Sync: ' + labels[status] + '. Buka butiran status');
       document.getElementById('sync-popover-title').textContent = 'Cloud Sync · ' + labels[status];
-      document.getElementById('sync-popover-detail').textContent = conflicts ? (cloudUiError || 'Rekod sedang menunggu penyelarasan automatik. Perubahan phone diutamakan; salinan cloud disimpan sebelum sync.') : offline ? 'Cloud tidak dapat dihubungi. Rekod pada peranti ini belum semestinya selamat di cloud.' : syncing ? 'Operasi cloud sedang berjalan. Tunggu sehingga status dikemas kini.' : (sharedError || cloudUiError) ? (sharedError || cloudUiError) : pending ? 'Sambungan cloud tersedia, tetapi masih ada rekod yang belum sync.' : cloudUiVerified ? 'Cloud telah memberi respons dan tiada rekod lokal yang ditanda belum sync.' : 'Sambungan cloud belum disahkan. Jangan anggap rekod telah selamat di cloud.';
+      document.getElementById('sync-popover-detail').textContent = conflicts ? (cloudUiError || 'Versi peranti dan cloud bercanggah. Kedua-duanya dikekalkan; semakan pemilik diperlukan sebelum sebarang perubahan.') : offline ? 'Cloud tidak dapat dihubungi. Rekod pada peranti ini belum semestinya selamat di cloud.' : syncing ? 'Operasi cloud sedang berjalan. Tunggu sehingga status dikemas kini.' : (sharedError || cloudUiError) ? (sharedError || cloudUiError) : pending ? 'Sambungan cloud tersedia, tetapi masih ada rekod yang belum sync.' : cloudUiVerified ? 'Cloud telah memberi respons dan tiada rekod lokal yang ditanda belum sync.' : 'Sambungan cloud belum disahkan. Jangan anggap rekod telah selamat di cloud.';
       document.getElementById('sync-popover-count').textContent = pending + ' rekod belum sync' + (conflicts ? ' · ' + conflicts + ' konflik' : '');
-      document.getElementById('sync-popover-guidance').textContent = conflicts ? 'App cuba selaraskan automatik. Tekan Sync sekarang untuk cuba lagi; Semak konflik tersedia jika masih gagal.' : offline ? 'Semak internet. Backup data lokal jika rekod penting; sync semula selepas sambungan pulih.' : syncing ? 'Jangan tutup halaman semasa operasi ini berjalan.' : cloudUiError || pending ? 'Backup data jika perlu, kemudian tekan Sync sekarang untuk cuba semula.' : 'Backup berkala tetap digalakkan.';
+      document.getElementById('sync-popover-guidance').textContent = conflicts ? 'Backup peranti, kemudian gunakan Semak konflik. Tiada versi peranti akan menggantikan cloud secara automatik.' : offline ? 'Semak internet. Backup data lokal jika rekod penting; sync semula selepas sambungan pulih.' : syncing ? 'Jangan tutup halaman semasa operasi ini berjalan.' : cloudUiError || pending ? 'Backup data jika perlu, kemudian tekan Sync sekarang untuk cuba semula.' : 'Backup berkala tetap digalakkan.';
       document.getElementById('sync-now-button').disabled = offline || syncing || pending === 0;
       document.getElementById('resolve-conflict-button').hidden = conflicts === 0;
       document.getElementById('resolve-conflict-button').disabled = offline || syncing;
@@ -3047,6 +3048,7 @@ function renderPhase1Metrics() {
       const resolutionErrors = [];
       try {
         for (const { coll, local } of conflicts) {
+          if(automatic&&['bookings','payments'].includes(coll))continue;
           if (automatic && (coll === 'closures' || (coll === 'bookings' && local.workStatusHistory?.length))) continue;
           try {
           const db = firebase.firestore();
@@ -3971,7 +3973,7 @@ function renderPhase1Metrics() {
           persistLocal();
           updateSyncStatus();
           resetEditMode();
-          alert(ok ? '✅ Booking dikemaskini & sync ke cloud!' : '⚠️ Dikemaskini dalam phone, akan auto-sync bila connect.');
+          alert(ok ? '✅ Booking dikemaskini & sync ke cloud!' : '⚠️ Perubahan dikekalkan pada peranti; cloud belum mengesahkan. Semak Cloud Sync dan konflik sebelum mencuba lagi.');
           goToPage('bookings');
           return;
         }
@@ -5523,7 +5525,8 @@ function renderPhase1Metrics() {
       if(!planned.changed)return;
       CSKBookingLifecycle.apply(booking,planned);
       booking._synced=false;persistLocal();renderAll();
-      fbSet('bookings',booking.id,booking).then(ok=>{booking._synced=ok;persistLocal();updateSyncStatus();});
+      const synced=await fbSet('bookings',booking.id,booking);booking._synced=synced;persistLocal();updateSyncStatus();
+      if(!synced){alert('Status siap masih Pending / Sync Error. Rekod lokal dikekalkan. Semak cloud sebelum menghantar makluman pelanggan.');return;}
       if (options.notify !== false && waPhone(booking.phone).length >= 10) {
         openBookingQuickReply(id);
         const select=document.getElementById('booking-reply-template');
@@ -8165,7 +8168,7 @@ function renderPhase1Metrics() {
     if ('serviceWorker' in navigator && window.isSecureContext) {
       window.addEventListener('load', () => {
         const appRoot = new URL('./', document.baseURI);
-        navigator.serviceWorker.register(new URL('sw.js', appRoot).href, {
+        navigator.serviceWorker.register(new URL('sw.js?v=reliability-stage1-v1.0.0', appRoot).href, {
           scope: appRoot.href,
           updateViaCache: 'none'
         }).catch(error => console.warn('CSK PWA service worker registration failed:', error));
