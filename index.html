@@ -724,7 +724,7 @@
 #booking-saved-message { margin:8px 0 15px }
 #booking-saved-dialog button { min-height:44px }
 </style>
-<meta name="csk-release" content="reliability-stage1-v1.0.0">
+<meta name="csk-release" content="smart-paste-plate-hotfix-v1.0.0">
 </head>
 <body>
   <!-- PIN Modal -->
@@ -8168,7 +8168,7 @@ function renderPhase1Metrics() {
     if ('serviceWorker' in navigator && window.isSecureContext) {
       window.addEventListener('load', () => {
         const appRoot = new URL('./', document.baseURI);
-        navigator.serviceWorker.register(new URL('sw.js?v=reliability-stage1-v1.0.0', appRoot).href, {
+        navigator.serviceWorker.register(new URL('sw.js?v=smart-paste-plate-hotfix-v1.0.0', appRoot).href, {
           scope: appRoot.href,
           updateViaCache: 'none'
         }).catch(error => console.warn('CSK PWA service worker registration failed:', error));
@@ -8189,7 +8189,7 @@ function renderPhase1Metrics() {
   </div>
 </dialog>
 <script type="module" src="./booking-status-menu.js"></script>
-<script type="module" src="./smart-paste-booking.js"></script>
+<script type="module" src="./smart-paste-booking.js?v=smart-paste-plate-hotfix-v1.0.0"></script>
 </body></html>
 
 

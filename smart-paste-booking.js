@@ -1,4 +1,4 @@
-import {fields,parseBooking,normalizeName,normalizePhone,normalizePlate,matchCustomers} from './smart-paste-parser.mjs';
+import {fields,parseBooking,normalizeName,normalizePhone,normalizePlate,matchCustomers} from './smart-paste-parser.mjs?v=smart-paste-plate-hotfix-v1.0.0';
 const root=document.getElementById('smart-paste-booking');
 const panel=root.querySelector('[data-paste-panel]'),raw=root.querySelector('textarea'),review=root.querySelector('[data-paste-review]');
 const note=root.querySelector('[data-paste-note]');

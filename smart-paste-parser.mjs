@@ -14,7 +14,7 @@ const aliases = {
   phone: ['no. telefon','no telefon','nombor telefon','phone number','mobile number','contact number','telefon','telephone','phone','mobile','contact','tel','whatsapp','no. hp','no hp'],
   car: ['model kereta','jenama dan model','car model','vehicle model','vehicle','kereta','car'],
   make: ['jenama kereta','vehicle make','car make','jenama','make'], model: ['model'],
-  plate: ['no. plat','no plat','nombor plat','registration number','registration plate','plate number','no. pendaftaran','no pendaftaran','registration','reg no','plate','plat'],
+  plate: ['no. plate','no plate','no. plat','no plat','no. plet','no plet','nombor plat','registration number','registration plate','plate number','no. pendaftaran','no pendaftaran','registration','reg no','plate','plat'],
   service: ['service description','jenis servis','perkhidmatan','services','service','servis'],
   date: ['appointment date','booking date','tarikh tempahan','tarikh booking','tarikh','date'],
   time: ['appointment time','booking time','masa tempahan','masa','time','jam'],
@@ -94,17 +94,26 @@ function money(text) {
 export function parseBooking(input) {
   const text=plainText(String(input).slice(0,20000)), raw={}, issues={}, values={};
   const warn=(key,message)=>{(issues[key]??=[]).push(message);};
-  let active=null;
-  for(const line of text.split('\n')){
+  let active=null,ignoredBlock=false;
+  const lines=text.split('\n'),ignoredLines=new Set();
+  for(const [index,line] of lines.entries()){
     // Decorations are ignored for label/heading recognition only, never for values.
     const labelLine=line.replace(/^[^\p{L}\p{N}]+/u,'').trim();
     const match=labelLine.match(labelRE);
-    if(match){active=lookup.get(match[1].toLowerCase());(raw[active]??=[]).push(match[2].trim());continue;}
-    if(/^(?:(?:maklumat|butiran)\s+(?:pelanggan|customer|kenderaan|kereta|tempahan|booking|servis|bayaran)|(?:customer|vehicle|booking|appointment|payment)\s+(?:details|information)|servis|services|(?:tarikh|harga)\s*(?:&|dan|and|\/)\s*(?:masa|deposit)|jadual\s+tempahan|janji\s+temu|CSK\s+(?:official\s+)?booking\s+template\b.*)\s*[:：]?$/i.test(labelLine)){active=null;continue;}
-    if(!line.trim()){active=null;continue;}
+    if(match){ignoredBlock=false;active=lookup.get(match[1].toLowerCase());(raw[active]??=[]).push(match[2].trim());continue;}
+    if(/^(?:(?:maklumat|butiran)\s+(?:pelanggan|customer|kenderaan|kereta|tempahan|booking|servis|bayaran)|(?:customer|vehicle|booking|appointment|payment)\s+(?:details|information)|servis|services|(?:tarikh|harga)\s*(?:&|dan|and|\/)\s*(?:masa|deposit)|jadual\s+tempahan|janji\s+temu|CSK\s+(?:official\s+)?booking\s+template\b.*)\s*[:：]?$/i.test(labelLine)){active=null;ignoredBlock=false;continue;}
+    if(!line.trim()){active=null;ignoredBlock=false;continue;}
+    // Unknown colon/equal-delimited fields are boundaries, not multiline values.
+    // Exclude their values from global date/time/amount extraction as well.
+    if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(labelLine)&&/^[\p{L}][\p{L} .()\/&-]{0,59}\s*[:=：]/u.test(labelLine)){
+      if(active)warn(['make','model'].includes(active)?'car':active,'Label tidak dikenali diabaikan. Semak nilai yang diekstrak.');
+      active=null;ignoredBlock=true;ignoredLines.add(index);continue;
+    }
+    if(ignoredBlock){ignoredLines.add(index);continue;}
     if(/^(deposit\b|baik\b|booking\b|thank|terima kasih|nota\b)/i.test(line)){active=null;continue;}
     if(active&&(active==='service'||active==='car'||!raw[active].at(-1)))raw[active][raw[active].length-1]+=(raw[active].at(-1)?'\n':'')+line.trim();
   }
+  const recognizedText=lines.filter((_,index)=>!ignoredLines.has(index)).join('\n');
   for(const key of ['name','phone','plate','car','service']){
     const list=[...new Set((raw[key]||[]).map(v=>key==='name'?normalizeName(v):key==='plate'?normalizePlate(v):v).filter(Boolean))];
     values[key]=list.length===1?list[0]:'';
@@ -118,26 +127,26 @@ export function parseBooking(input) {
     if(phones.length>1||!/^60\d{8,10}$/.test(values.phone))warn('phone','Semak nombor Malaysia; beberapa nombor atau format tidak sah.');
   }
   values.plate=normalizePlate(values.plate);
-  const ds=dates(text), uniqueDates=[...new Set(ds.map(d=>d.value).filter(Boolean))];
+  const ds=dates(recognizedText), uniqueDates=[...new Set(ds.map(d=>d.value).filter(Boolean))];
   values.date=uniqueDates.length===1?uniqueDates[0]:'';
   if(ds.some(d=>/^(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{4}$/.test(d.raw)&&Number(d.raw.split(/[/.\-]/)[0])<=12&&Number(d.raw.split(/[/.\-]/)[1])<=12&&Number(d.raw.split(/[/.\-]/)[0])!==Number(d.raw.split(/[/.\-]/)[1])))warn('date','Format angka ditafsir hari/bulan/tahun (Malaysia). Sahkan susunan hari dan bulan.');
   if(ds.some(d=>!d.value)||uniqueDates.length>1)warn('date','Tarikh tidak sah atau beberapa tarikh ditemui. Sahkan tarikh janji temu.');
-  if(weekdayConflict(text,ds))warn('date','Hari tidak sepadan dengan tarikh. Sahkan tarikh atau hari yang betul sebelum isi borang.');
-  if(!ds.length&&/\b(esok|tomorrow|today|hari ini|\d{1,2}[/.\-]\d{1,2})\b/i.test(raw.date?.join(' ')||text))warn('date','Tarikh tidak lengkap / relatif. Isi tarikh penuh termasuk tahun.');
-  const ts=[...times(text),...(raw.time?times(raw.time.join('\n'),true):[])], uniqueTimes=[...new Set(ts.map(t=>t.value).filter(Boolean))];
+  if(weekdayConflict(recognizedText,ds))warn('date','Hari tidak sepadan dengan tarikh. Sahkan tarikh atau hari yang betul sebelum isi borang.');
+  if(!ds.length&&/\b(esok|tomorrow|today|hari ini|\d{1,2}[/.\-]\d{1,2})\b/i.test(raw.date?.join(' ')||recognizedText))warn('date','Tarikh tidak lengkap / relatif. Isi tarikh penuh termasuk tahun.');
+  const ts=[...times(recognizedText),...(raw.time?times(raw.time.join('\n'),true):[])], uniqueTimes=[...new Set(ts.map(t=>t.value).filter(Boolean))];
   values.time=uniqueTimes.length===1?uniqueTimes[0]:'';
   if(uniqueTimes.length>1)warn('time','Beberapa masa ditemui. Pilih satu masa janji temu.');
   for(const t of ts)if(t.issue)warn('time',t.issue);
   for(const key of ['deposit','price']){
     let chunks=raw[key]||[];
-    if(key==='deposit'&&!chunks.length)chunks=[...text.matchAll(/\b(?:required\s+)?deposit\s+(?:(?:sebanyak|required|diminta|diperlukan)\s+)?RM\s*[-+\d,.]+[^\n]*/gi)].map(m=>m[0]);
-    if(key==='price'&&!chunks.length)chunks=[...text.matchAll(/\b(?:harga(?:\s+servis)?|(?:service\s+|total\s+)?price)\s+RM\s*[-+\d,.]+[^\n]*/gi)].map(m=>m[0]);
+    if(key==='deposit'&&!chunks.length)chunks=[...recognizedText.matchAll(/\b(?:required\s+)?deposit\s+(?:(?:sebanyak|required|diminta|diperlukan)\s+)?RM\s*[-+\d,.]+[^\n]*/gi)].map(m=>m[0]);
+    if(key==='price'&&!chunks.length)chunks=[...recognizedText.matchAll(/\b(?:harga(?:\s+servis)?|(?:service\s+|total\s+)?price)\s+RM\s*[-+\d,.]+[^\n]*/gi)].map(m=>m[0]);
     const amounts=[...new Set(chunks.filter(s=>!/(?:paid|received|diterima|dibayar|sudah bayar|telah bayar)/i.test(s)).flatMap(money))];
     values[key]=amounts.length===1?amounts[0]:'';
     if(chunks.length&&!amounts.length)warn(key,'Jumlah tidak sah atau merujuk bayaran diterima. Isi jumlah diminta secara manual.');
     if(amounts.length>1)warn(key,'Beberapa jumlah ditemui. Sahkan jumlah yang diminta, bukan bayaran.');
   }
-  if(raw.paid||/\b(?:deposit|payment|bayaran)\b[^\n]*(?:paid|received|diterima|dibayar|sudah bayar|telah bayar)/i.test(text))warn('payment','Teks menyebut bayaran. Tiada bayaran diimport; rekod wang diterima secara berasingan selepas semakan.');
+  if(raw.paid||/\b(?:deposit|payment|bayaran)\b[^\n]*(?:paid|received|diterima|dibayar|sudah bayar|telah bayar)/i.test(recognizedText))warn('payment','Teks menyebut bayaran. Tiada bayaran diimport; rekod wang diterima secara berasingan selepas semakan.');
   for(const key of Object.keys(fields))if(!values[key])warn(key,'Tidak ditemui — isi atau semak dalam borang.');
   if(values.deposit&&values.price&&+values.deposit>+values.price)warn('deposit','Deposit melebihi harga servis. Semak jumlah.');
   return {values,issues};
