@@ -3,7 +3,7 @@
 // Only public static assets from this Pages project are cached. Firebase SDK,
 // authentication, Firestore, payment requests and all non-GET traffic pass through.
 // No localStorage/IndexedDB access, queue processing, or cache deletion is performed.
-const CACHE = 'csk-admin-smart-paste-plate-hotfix-v1.0.0';
+const CACHE = 'csk-admin-smart-paste-mobile-dock-v1.0.0';
 const ROOT = new URL('./', self.location.href);
 const SHELL = ROOT.href;
 const ASSETS = [

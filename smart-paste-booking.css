@@ -1,4 +1,14 @@
 #smart-paste-booking{margin:0 0 18px;border:1px solid #dec78e;border-radius:12px;background:#fffdf6;padding:14px;color:#172438}
+[data-paste-open] svg{display:none}
+@media(max-width:650px){
+ #smart-paste-booking.smart-paste-mobile:has([data-paste-panel][hidden]){display:none}
+ #smart-paste-booking.smart-paste-mobile .smart-paste-top{display:none}
+ #add-booking .booking-form-actions [data-paste-open]{flex:0 0 100%;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;background:#edc973;color:#172438;border:1px solid #edc973;border-radius:8px;font:650 14px system-ui;cursor:pointer}
+ #add-booking .booking-form-actions [data-paste-open][hidden]{display:none}
+ #add-booking .booking-form-actions [data-paste-open] svg{display:block;width:20px;height:20px}
+ #add-booking .booking-form-actions [data-paste-open]:focus-visible{outline:3px solid #172438;outline-offset:2px}
+ #add-booking form{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+}
 #smart-paste-booking [hidden]{display:none!important}
 #smart-paste-booking button{min-height:44px;padding:10px 16px;border-radius:8px;cursor:pointer;font:inherit;font-weight:650}
 #smart-paste-booking .smart-paste-primary{background:#172438;color:#ffd780;border:1px solid #172438}

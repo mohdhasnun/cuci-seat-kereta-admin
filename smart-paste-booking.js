@@ -4,6 +4,19 @@ const panel=root.querySelector('[data-paste-panel]'),raw=root.querySelector('tex
 const note=root.querySelector('[data-paste-note]');
 const source=root.querySelector('[data-paste-source]'),edit=root.querySelector('[data-paste-edit]');
 const bookingForm=document.querySelector('#add-booking form'),open=root.querySelector('[data-paste-open]');
+// Move the existing trigger, retaining its handler and eligibility state.
+const mobileLayout=matchMedia('(max-width:650px)'),top=open.parentElement;
+const dock=document.querySelector('#add-booking .booking-form-actions');
+const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+const path=document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d','M9 5H6v15h11v-4M9 3h6v4H9zM17 10l4 4-4 4M12 14h9'); path.setAttribute('fill','none'); path.setAttribute('stroke','currentColor'); path.setAttribute('stroke-width','1.8'); icon.append(path);
+open.prepend(icon);
+function positionTrigger(){
+  if(mobileLayout.matches)dock.prepend(open);else top.append(open);
+  root.classList.toggle('smart-paste-mobile',mobileLayout.matches);
+}
+mobileLayout.addEventListener('change',positionTrigger);positionTrigger();
+new MutationObserver(()=>{const hide=!panel.hidden||root.hidden;if(open.hidden!==hide)open.hidden=hide;}).observe(root,{attributes:true,subtree:true,attributeFilter:['hidden']});
 let parsed=null, matching=[], selected=null;
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const inputFor=key=>root.querySelector('[data-field="'+key+'"]');
